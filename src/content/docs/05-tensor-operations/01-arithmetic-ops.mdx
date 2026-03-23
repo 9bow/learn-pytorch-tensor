@@ -1,0 +1,171 @@
+---
+title: "산술 연산"
+description: "PyTorch 텐서의 사칙연산, in-place 연산, 스칼라 연산, 원소별 연산을 학습합니다."
+sidebar:
+  order: 1
+learning_objectives:
+  - "+, -, *, / 연산자와 torch 함수형 API를 모두 사용할 수 있다"
+  - "in-place 연산(언더스코어 규칙)의 동작 방식과 주의사항을 설명할 수 있다"
+  - "스칼라와 텐서 간의 연산을 올바르게 수행할 수 있다"
+  - "원소별(element-wise) 연산의 개념을 이해하고 활용할 수 있다"
+estimated_minutes: 15
+references:
+  - title: "torch.Tensor 공식 문서"
+    url: "https://pytorch.org/docs/stable/tensors.html"
+  - title: "torch 수학 연산"
+    url: "https://pytorch.org/docs/stable/torch.html#math-operations"
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+## 사칙연산 기초
+
+PyTorch는 Python의 연산자 오버로딩을 지원하므로 일반 수식처럼 텐서 연산을 작성할 수 있습니다. 모든 산술 연산은 **원소별(element-wise)** 로 동작합니다.
+
+```python
+import torch
+
+a = torch.tensor([1.0, 2.0, 3.0])
+b = torch.tensor([4.0, 5.0, 6.0])
+
+# 연산자 방식
+print(a + b)   # tensor([5., 7., 9.])
+print(a - b)   # tensor([-3., -3., -3.])
+print(a * b)   # tensor([ 4., 10., 18.])
+print(a / b)   # tensor([0.2500, 0.4000, 0.5000])
+```
+
+## 함수형 API
+
+연산자 방식과 함수형 API는 동일한 결과를 만들어냅니다. 함수형 API는 추가 옵션( `out`, `alpha` 등)을 지원합니다.
+
+| 연산자 | 함수형 API | 설명 |
+|--------|-----------|------|
+| `a + b` | `torch.add(a, b)` | 덧셈 |
+| `a - b` | `torch.sub(a, b)` | 뺄셈 |
+| `a * b` | `torch.mul(a, b)` | 곱셈 |
+| `a / b` | `torch.div(a, b)` | 나눗셈 |
+| `a // b` | `torch.div(a, b, rounding_mode='floor')` | 정수 나눗셈 |
+| `a % b` | `torch.remainder(a, b)` | 나머지 |
+| `a ** b` | `torch.pow(a, b)` | 거듭제곱 |
+
+```python
+x = torch.tensor([10.0, 20.0, 30.0])
+y = torch.tensor([3.0, 4.0, 5.0])
+
+# alpha 파라미터: torch.add(a, b, alpha=k) → a + k*b
+result = torch.add(x, y, alpha=2)
+print(result)  # tensor([16., 28., 40.])
+
+# out 파라미터: 결과를 기존 텐서에 저장
+out = torch.empty(3)
+torch.add(x, y, out=out)
+print(out)  # tensor([13., 24., 35.])
+```
+
+## 스칼라 연산
+
+텐서와 스칼라(단일 숫자) 간의 연산은 자동으로 브로드캐스팅됩니다. 스칼라가 모든 원소에 적용됩니다.
+
+```python
+t = torch.tensor([1.0, 2.0, 3.0, 4.0])
+
+print(t + 10)    # tensor([11., 12., 13., 14.])
+print(t * 2)     # tensor([2., 4., 6., 8.])
+print(t / 2)     # tensor([0.5000, 1.0000, 1.5000, 2.0000])
+print(t ** 2)    # tensor([ 1.,  4.,  9., 16.])
+print(10 - t)    # tensor([9., 8., 7., 6.])  — 순서도 유효
+```
+
+## in-place 연산: 언더스코어 규칙
+
+<Aside type="caution" title="언더스코어 규칙">
+메서드 이름 끝에 `_`(언더스코어)가 붙으면 **in-place 연산** 입니다. 새 텐서를 만들지 않고 원본 텐서를 직접 수정합니다.
+</Aside>
+
+```python
+a = torch.tensor([1.0, 2.0, 3.0])
+
+# out-of-place: 새 텐서 반환, 원본 유지
+b = a.add(10)
+print(a)  # tensor([1., 2., 3.])  — 변화 없음
+print(b)  # tensor([11., 12., 13.])
+
+# in-place: 원본을 직접 수정
+a.add_(10)
+print(a)  # tensor([11., 12., 13.])  — 변경됨
+```
+
+주요 in-place 연산 목록:
+
+| in-place | out-of-place | 설명 |
+|----------|-------------|------|
+| `a.add_(b)` | `a.add(b)` | 덧셈 |
+| `a.sub_(b)` | `a.sub(b)` | 뺄셈 |
+| `a.mul_(b)` | `a.mul(b)` | 곱셈 |
+| `a.div_(b)` | `a.div(b)` | 나눗셈 |
+| `a.fill_(v)` | — | 값 채우기 |
+| `a.zero_()` | — | 0으로 초기화 |
+
+<Aside type="danger" title="autograd 주의사항">
+**역전파(backprop) 가 필요한 텐서에 in-place 연산을 사용하면 오류가 발생합니다.** `requires_grad=True` 인 텐서에는 in-place 연산을 피하세요.
+
+```python
+x = torch.tensor([1.0, 2.0], requires_grad=True)
+x.add_(1)  # RuntimeError 발생!
+```
+</Aside>
+
+## 원소별(element-wise) 연산의 이해
+
+PyTorch의 모든 산술 연산은 기본적으로 **원소별** 로 수행됩니다. 같은 위치의 원소끼리 연산이 이루어집니다.
+
+```python
+a = torch.tensor([[1, 2],
+                  [3, 4]])
+b = torch.tensor([[10, 20],
+                  [30, 40]])
+
+# 원소별 곱셈 — 행렬 곱이 아님!
+print(a * b)
+# tensor([[ 10,  40],
+#         [ 90, 160]])
+
+# 행렬 곱은 @ 또는 torch.matmul()
+print(a @ b)
+# tensor([[ 70, 100],
+#         [150, 220]])
+```
+
+원소별 연산이 유용한 이유는 **벡터화(vectorization)** 때문입니다. Python for 루프보다 수십~수백 배 빠르게 동작합니다.
+
+```python
+import time
+
+n = 1_000_000
+a = torch.randn(n)
+b = torch.randn(n)
+
+# for 루프 방식 (느림)
+start = time.time()
+result = torch.zeros(n)
+for i in range(n):
+    result[i] = a[i] + b[i]
+print(f"for 루프: {time.time() - start:.3f}초")
+
+# 텐서 연산 방식 (빠름)
+start = time.time()
+result = a + b
+print(f"텐서 연산: {time.time() - start:.4f}초")
+```
+
+:::tip[관련 학습]
+스칼라 연산처럼 **크기가 다른 텐서끼리 연산**하는 원리는 [브로드캐스팅 규칙](/learn-pytorch-tensor/07-broadcasting/01-broadcasting-rules/)에서 자세히 다룹니다.
+:::
+
+<Aside type="tip" title="핵심 정리">
+- 연산자(`+`, `-`, `*`, `/`)와 함수형 API(`torch.add` 등)는 동일한 결과를 냅니다
+- `_` 접미사는 in-place 연산을 의미하며 원본 텐서를 수정합니다
+- autograd가 필요한 텐서에는 in-place 연산을 사용하지 마세요
+- 모든 산술 연산은 원소별로 동작합니다 — 행렬 곱과 혼동하지 마세요
+</Aside>

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "q1",
+    "question": "다음 코드의 출력 결과는?\n\n```python\nimport torch\nt = torch.tensor([10, 20, 30, 40, 50])\nprint(t[-1], t[-2])\n```",
+    "options": [
+      "50 40",
+      "10 20",
+      "40 50",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "음수 인덱싱은 뒤에서부터 접근합니다. t[-1]은 마지막 원소(50), t[-2]는 뒤에서 두 번째 원소(40)입니다."
+  },
+  {
+    "id": "q2",
+    "question": "다음 코드의 출력 결과는?\n\n```python\nimport torch\nt = torch.tensor([[1, 2, 3],\n                  [4, 5, 6],\n                  [7, 8, 9]])\nprint(t[1, 2])\n```",
+    "options": [
+      "tensor(5)",
+      "tensor(6)",
+      "tensor(8)",
+      "tensor(3)"
+    ],
+    "answer": 1,
+    "explanation": "t[1, 2]는 1번 행(0-indexed), 2번 열의 원소입니다. 1번 행은 [4, 5, 6]이고, 2번 열의 원소는 6입니다."
+  },
+  {
+    "id": "q3",
+    "question": "다음 슬라이싱 코드의 결과 shape은?\n\n```python\nimport torch\nt = torch.zeros(5, 10, 3)\nresult = t[1:4, ::2, :]\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([3, 5, 3])",
+      "torch.Size([3, 10, 3])",
+      "torch.Size([4, 5, 3])",
+      "torch.Size([3, 6, 3])"
+    ],
+    "answer": 0,
+    "explanation": "t[1:4]는 인덱스 1,2,3 → 3개 선택, ::2는 0부터 2 간격 → 0,2,4,6,8 → 5개, :는 전체 3개. 결과 shape은 (3, 5, 3)입니다."
+  },
+  {
+    "id": "q4",
+    "question": "Boolean 마스킹을 사용하여 3 이상인 원소만 선택하는 올바른 코드는?\n\n```python\nt = torch.tensor([1, 2, 3, 4, 5])\n```",
+    "options": [
+      "t[t > 3]",
+      "t[t >= 3]",
+      "t.filter(lambda x: x >= 3)",
+      "t.where(t >= 3)"
+    ],
+    "answer": 1,
+    "explanation": "t >= 3은 각 원소에 대해 True/False 마스크를 생성하고, 이를 인덱스로 사용하면 True인 위치의 원소만 1차원으로 반환합니다. t >= 3이면 [False, False, True, True, True]가 마스크가 되어 tensor([3, 4, 5])가 반환됩니다."
+  },
+  {
+    "id": "q5",
+    "question": "다음 코드에서 t[mask]의 결과는?\n\n```python\nimport torch\nt = torch.tensor([[1, 2], [3, 4], [5, 6]])\nmask = torch.tensor([True, False, True])\nprint(t[mask])\n```",
+    "options": [
+      "tensor([[1, 2], [5, 6]])",
+      "tensor([[3, 4]])",
+      "tensor([1, 2, 5, 6])",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "1차원 boolean 마스크로 2D 텐서를 인덱싱하면 첫 번째 차원을 따라 선택합니다. mask=[True, False, True]이면 0번 행과 2번 행을 선택하여 shape (2, 2) 텐서를 반환합니다."
+  },
+  {
+    "id": "q6",
+    "question": "torch.where()의 동작을 올바르게 설명한 것은?\n\n```python\nx = torch.tensor([1, -2, 3, -4])\nresult = torch.where(x > 0, x, torch.zeros_like(x))\n```",
+    "options": [
+      "x > 0인 위치는 x 값, 아닌 위치는 0인 텐서를 반환",
+      "x > 0인 위치의 인덱스를 반환",
+      "x > 0인 원소만 추출하여 1차원으로 반환",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "torch.where(condition, x, y)는 condition이 True인 위치에는 x의 값, False인 위치에는 y의 값을 사용하는 텐서를 반환합니다. 결과는 tensor([1, 0, 3, 0])입니다."
+  },
+  {
+    "id": "q7",
+    "question": "Fancy indexing(정수 배열 인덱싱)의 결과는?\n\n```python\nimport torch\nt = torch.tensor([10, 20, 30, 40, 50])\nidx = torch.tensor([2, 0, 4, 2])\nprint(t[idx])\n```",
+    "options": [
+      "tensor([30, 10, 50, 30])",
+      "tensor([10, 20, 50])",
+      "tensor([20, 30, 40])",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "정수 배열 인덱싱은 각 인덱스 위치의 원소를 순서대로 선택합니다. idx=[2,0,4,2]이므로 t[2]=30, t[0]=10, t[4]=50, t[2]=30 → tensor([30, 10, 50, 30])입니다. 중복 인덱스도 허용됩니다."
+  },
+  {
+    "id": "q8",
+    "question": "다음 코드에서 슬라이싱과 인덱싱의 차이점은?\n\n```python\nt = torch.tensor([1, 2, 3, 4, 5])\na = t[2]      # 단일 인덱싱\nb = t[2:3]    # 슬라이싱\n```",
+    "options": [
+      "a와 b는 동일한 텐서이다",
+      "a는 0차원 스칼라 텐서, b는 shape (1,)인 1차원 텐서이다",
+      "a는 Python int, b는 텐서이다",
+      "a는 shape (1,), b는 0차원 텐서이다"
+    ],
+    "answer": 1,
+    "explanation": "단일 정수 인덱싱은 차원을 줄입니다. t[2]는 0차원 스칼라 텐서(tensor(3)), t[2:3]은 shape (1,)인 1차원 텐서(tensor([3]))를 반환합니다. 차원을 유지하려면 슬라이싱을 사용하세요."
+  },
+  {
+    "id": "q9",
+    "question": "torch.gather()를 사용하는 올바른 이유는?\n\n```python\nt = torch.tensor([[1, 2, 3],\n                  [4, 5, 6]])\nidx = torch.tensor([[2, 0],\n                    [1, 2]])\nresult = torch.gather(t, dim=1, index=idx)\n```",
+    "options": [
+      "각 행에서 idx에 지정된 열 위치의 값을 수집한다",
+      "t에서 idx번째 행을 선택한다",
+      "idx 위치에 t의 값을 분산시킨다",
+      "에러 발생 - index shape이 맞지 않음"
+    ],
+    "answer": 0,
+    "explanation": "torch.gather(input, dim, index)는 dim 방향으로 index에 지정된 위치의 값을 수집합니다. dim=1이면 각 행에서 열 인덱스를 선택합니다. 0행: t[0][2]=3, t[0][0]=1 / 1행: t[1][1]=5, t[1][2]=6 → tensor([[3,1],[5,6]])."
+  },
+  {
+    "id": "q10",
+    "question": "딥러닝에서 배치 내 각 샘플의 클래스 확률에서 정답 레이블에 해당하는 확률만 추출할 때 가장 적합한 방법은?",
+    "options": [
+      "반복문으로 각 샘플마다 인덱싱",
+      "torch.gather()를 사용한 배치 인덱싱",
+      "boolean 마스크 사용",
+      "torch.where() 사용"
+    ],
+    "answer": 1,
+    "explanation": "logits shape (N, C)에서 각 샘플의 정답 레이블(shape N)에 해당하는 값을 추출할 때 torch.gather()가 적합합니다. labels.unsqueeze(1)로 shape (N,1)을 만들어 gather(logits, 1, labels_2d)하면 배치 전체를 한 번에 처리할 수 있습니다."
+  },
+  {
+    "id": "q11",
+    "question": "다음 코드에서 t[..., 0]의 의미는?\n\n```python\nimport torch\nt = torch.zeros(2, 3, 4, 5)\nresult = t[..., 0]\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([2])",
+      "torch.Size([2, 3, 4])",
+      "torch.Size([5])",
+      "torch.Size([2, 3, 4, 1])"
+    ],
+    "answer": 1,
+    "explanation": "...( Ellipsis)는 남은 모든 차원을 의미합니다. t[..., 0]은 마지막 차원에서 0번째 원소를 선택하므로 마지막 차원이 제거됩니다. shape (2, 3, 4, 5)에서 마지막 차원을 제거하면 (2, 3, 4)가 됩니다."
+  },
+  {
+    "id": "q12",
+    "question": "torch.nonzero()의 반환값은?\n\n```python\nt = torch.tensor([0, 1, 0, 2, 0, 3])\nprint(torch.nonzero(t))\n```",
+    "options": [
+      "tensor([1, 2, 3])",
+      "tensor([[1], [3], [5]])",
+      "tensor([False, True, False, True, False, True])",
+      "tensor([1, 3, 5])"
+    ],
+    "answer": 1,
+    "explanation": "torch.nonzero(t)는 0이 아닌 원소들의 인덱스를 반환합니다. 반환 shape은 (N, ndim)으로, 1D 텐서에서는 (N, 1)입니다. 0이 아닌 위치는 1, 3, 5이므로 tensor([[1], [3], [5]])가 반환됩니다."
+  }
+]

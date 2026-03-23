@@ -1,0 +1,122 @@
+[
+  {
+    "id": "q1",
+    "question": "다음 코드의 출력 결과로 올바른 것은?\n\n```python\nimport torch\nt = torch.zeros(2, 3, 4)\nprint(t.shape, len(t), t.numel())\n```",
+    "options": [
+      "torch.Size([2, 3, 4]) 2 24",
+      "torch.Size([2, 3, 4]) 24 24",
+      "torch.Size([2, 3, 4]) 3 24",
+      "torch.Size([2, 3, 4]) 2 9"
+    ],
+    "answer": 0,
+    "explanation": "shape은 torch.Size([2, 3, 4]), len(t)는 첫 번째 차원의 크기인 2, numel()은 전체 원소 수 2×3×4=24를 반환합니다. len()은 항상 첫 번째 차원의 크기를 반환합니다."
+  },
+  {
+    "id": "q2",
+    "question": "PyTorch에서 기본 부동소수점 dtype은 무엇이며, 이를 변경하는 방법은?",
+    "options": [
+      "float64이며, torch.set_default_dtype(torch.float32)로 변경",
+      "float32이며, torch.set_default_dtype(torch.float64)로 변경",
+      "float16이며, 변경 불가능",
+      "float32이며, 변경 불가능"
+    ],
+    "answer": 1,
+    "explanation": "PyTorch의 기본 부동소수점 타입은 torch.float32입니다. torch.set_default_dtype()으로 전역 기본값을 변경할 수 있습니다. NumPy의 기본값(float64)과 다르므로 주의가 필요합니다."
+  },
+  {
+    "id": "q3",
+    "question": "다음 중 메모리 사용량이 가장 적은 dtype은?",
+    "options": [
+      "torch.float32",
+      "torch.float16",
+      "torch.bfloat16",
+      "torch.float64"
+    ],
+    "answer": 1,
+    "explanation": "float16과 bfloat16 모두 16비트(2바이트)를 사용합니다. float32는 32비트(4바이트), float64는 64비트(8바이트)입니다. float16과 bfloat16은 동일한 메모리를 사용하지만 정밀도 분포가 다릅니다."
+  },
+  {
+    "id": "q4",
+    "question": "torch.float16과 torch.bfloat16의 차이점으로 옳은 것은?",
+    "options": [
+      "bfloat16이 더 높은 정밀도를 가진다",
+      "float16은 더 넓은 동적 범위를 가지고, bfloat16은 더 높은 소수점 정밀도를 가진다",
+      "bfloat16은 float32와 동일한 동적 범위를 가지지만 정밀도가 낮다",
+      "두 타입은 완전히 동일하다"
+    ],
+    "answer": 2,
+    "explanation": "bfloat16(Brain Float 16)은 지수부 비트 수가 float32와 동일하여 같은 동적 범위를 가집니다. 단, 가수부 비트가 적어 정밀도가 낮습니다. float16은 더 높은 정밀도를 가지지만 동적 범위가 좁아 언더플로우/오버플로우에 취약합니다."
+  },
+  {
+    "id": "q5",
+    "question": "다음 코드에서 타입 변환 후 dtype은?\n\n```python\nimport torch\nt = torch.tensor([1.5, 2.7, 3.9])\nt_int = t.to(torch.int32)\nprint(t_int)\n```",
+    "options": [
+      "tensor([1.5, 2.7, 3.9]) - 변환 불가",
+      "tensor([2, 3, 4]) - 반올림",
+      "tensor([1, 2, 3]) - 소수점 버림(truncation)",
+      "에러 발생"
+    ],
+    "answer": 2,
+    "explanation": "float에서 int로 변환할 때는 소수점 이하가 버려집니다(truncation, 반올림 아님). 따라서 1.5→1, 2.7→2, 3.9→3이 됩니다."
+  },
+  {
+    "id": "q6",
+    "question": "t.size()와 t.shape의 차이점은?",
+    "options": [
+      "size()는 메서드이고 shape은 속성이지만, 반환 값은 동일한 torch.Size 객체이다",
+      "size()는 전체 원소 수를 반환하고, shape은 각 차원의 크기를 반환한다",
+      "shape은 불변(immutable)이고, size()는 수정 가능하다",
+      "GPU 텐서에서는 shape만 사용 가능하다"
+    ],
+    "answer": 0,
+    "explanation": "t.size()는 메서드 호출, t.shape은 속성 접근이지만 동일한 torch.Size 객체를 반환합니다. t.size(0)처럼 특정 차원의 크기만 반환할 수도 있습니다. 실용적으로 shape이 더 간결하여 자주 사용됩니다."
+  },
+  {
+    "id": "q7",
+    "question": "다음 코드에서 텐서의 device 속성을 확인하는 올바른 방법은?\n\n```python\nimport torch\nt = torch.tensor([1, 2, 3])\n```",
+    "options": [
+      "t.device → device(type='cpu')",
+      "t.get_device() → 'cpu'",
+      "torch.device(t) → cpu",
+      "t.location → cpu"
+    ],
+    "answer": 0,
+    "explanation": "t.device 속성으로 텐서가 있는 장치를 확인합니다. CPU 텐서는 device(type='cpu'), GPU 텐서는 device(type='cuda', index=0)과 같이 반환됩니다. t.get_device()는 GPU 인덱스(정수)를 반환하며 CPU 텐서에서는 -1을 반환합니다."
+  },
+  {
+    "id": "q8",
+    "question": "contiguous 텐서가 중요한 이유와 is_contiguous()를 확인해야 하는 상황은?",
+    "options": [
+      "contiguous 텐서는 항상 GPU에 있는 텐서를 의미한다",
+      "contiguous 텐서는 메모리에 연속적으로 저장되어 있어, 일부 연산에서 필요하거나 성능이 더 좋다",
+      "is_contiguous()는 텐서가 정렬된 순서인지 확인한다",
+      "모든 PyTorch 텐서는 항상 contiguous하다"
+    ],
+    "answer": 1,
+    "explanation": "contiguous 텐서는 메모리에 C-order(행 우선)로 연속 저장되어 있습니다. transpose나 slicing 후에는 non-contiguous가 될 수 있습니다. 일부 연산(view 등)은 contiguous를 요구하며, 연속 메모리 접근이 캐시 효율적입니다. .contiguous()를 호출하면 연속 복사본을 만들 수 있습니다."
+  },
+  {
+    "id": "q9",
+    "question": "다음 코드에서 is_contiguous()의 결과는?\n\n```python\nimport torch\nt = torch.zeros(3, 4)\nt_t = t.t()  # 전치(transpose)\nprint(t.is_contiguous(), t_t.is_contiguous())\n```",
+    "options": [
+      "True True",
+      "False False",
+      "True False",
+      "False True"
+    ],
+    "answer": 2,
+    "explanation": "원본 텐서 t는 메모리에 연속으로 저장되어 있어 True입니다. .t()로 전치된 텐서는 동일한 메모리를 다른 stride로 바라보므로 non-contiguous가 되어 False입니다."
+  },
+  {
+    "id": "q10",
+    "question": "다음 중 텐서의 dtype을 변환하는 올바른 방법이 아닌 것은?",
+    "options": [
+      "t.float() - float32로 변환",
+      "t.to(torch.float64) - float64로 변환",
+      "t.cast(torch.int32) - int32로 변환",
+      "t.long() - int64로 변환"
+    ],
+    "answer": 2,
+    "explanation": "PyTorch에서 .cast()는 존재하지 않습니다. dtype 변환은 .to(dtype), .float(), .double(), .int(), .long(), .half() 등의 단축 메서드를 사용합니다. .type(dtype_str)도 사용 가능합니다."
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "q1",
+    "question": "torch.view()와 torch.reshape()의 핵심 차이점은?",
+    "options": [
+      "view()는 shape을 바꾸고, reshape()는 dtype을 바꾼다",
+      "view()는 contiguous 텐서에만 동작하여 메모리를 공유하고, reshape()는 필요시 복사본을 만든다",
+      "reshape()는 1D 텐서에만 사용 가능하다",
+      "두 함수는 완전히 동일하다"
+    ],
+    "answer": 1,
+    "explanation": "view()는 contiguous 메모리를 가진 텐서에만 동작하며 원본과 메모리를 공유합니다. reshape()는 contiguous하지 않아도 동작하며, 필요한 경우 내부적으로 복사본을 만듭니다. 안전성을 위해 reshape()를 선호하되, 메모리 공유가 중요하면 view() + is_contiguous() 확인을 사용합니다."
+  },
+  {
+    "id": "q2",
+    "question": "다음 코드의 결과 shape은?\n\n```python\nimport torch\nt = torch.arange(24)\nresult = t.view(2, 3, -1)\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([2, 3, 4])",
+      "torch.Size([2, 3, 24])",
+      "torch.Size([2, 3, 8])",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "-1은 나머지 차원을 자동 계산하라는 의미입니다. 전체 원소 수 24를 2×3=6으로 나누면 4가 됩니다. 따라서 result.shape은 torch.Size([2, 3, 4])입니다."
+  },
+  {
+    "id": "q3",
+    "question": "torch.squeeze()의 동작으로 옳은 것은?\n\n```python\nt = torch.zeros(1, 3, 1, 4, 1)\nresult = t.squeeze()\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([1, 3, 1, 4, 1]) - 변화 없음",
+      "torch.Size([3, 4])",
+      "torch.Size([3, 4, 1])",
+      "torch.Size([12])"
+    ],
+    "answer": 1,
+    "explanation": "squeeze()는 크기가 1인 모든 차원을 제거합니다. shape (1, 3, 1, 4, 1)에서 크기 1인 0번, 2번, 4번 차원이 제거되어 (3, 4)가 됩니다. squeeze(dim=n)으로 특정 차원만 제거할 수도 있습니다."
+  },
+  {
+    "id": "q4",
+    "question": "torch.unsqueeze(t, dim=1)의 결과 shape은?\n\n```python\nt = torch.zeros(3, 4)\nresult = torch.unsqueeze(t, dim=1)\n```",
+    "options": [
+      "torch.Size([3, 1, 4])",
+      "torch.Size([1, 3, 4])",
+      "torch.Size([3, 4, 1])",
+      "torch.Size([3, 4])"
+    ],
+    "answer": 0,
+    "explanation": "unsqueeze(dim=1)은 1번 위치에 크기 1인 차원을 삽입합니다. shape (3, 4)에 dim=1으로 삽입하면 (3, 1, 4)가 됩니다. dim=0이면 (1, 3, 4), dim=-1이면 (3, 4, 1)이 됩니다."
+  },
+  {
+    "id": "q5",
+    "question": "딥러닝에서 unsqueeze()를 가장 많이 사용하는 상황은?",
+    "options": [
+      "텐서의 dtype을 변환할 때",
+      "배치 차원을 추가하거나 브로드캐스팅을 위한 차원 맞춤 작업",
+      "텐서를 GPU로 이동할 때",
+      "그래디언트 계산을 활성화할 때"
+    ],
+    "answer": 1,
+    "explanation": "단일 샘플(3D)을 배치(4D)로 만들 때 unsqueeze(0), 또는 브로드캐스팅을 위해 특정 위치에 차원을 추가할 때 자주 사용합니다. 예: (C, H, W) → unsqueeze(0) → (1, C, H, W)."
+  },
+  {
+    "id": "q6",
+    "question": "torch.transpose()와 torch.permute()의 차이점은?",
+    "options": [
+      "transpose는 2개 차원만 교환, permute는 임의의 순서로 모든 차원을 재배열",
+      "permute는 2D 행렬에만 사용 가능하다",
+      "transpose는 항상 복사본을 생성한다",
+      "두 함수는 완전히 동일하다"
+    ],
+    "answer": 0,
+    "explanation": "transpose(dim0, dim1)은 두 특정 차원만 교환합니다. permute(*dims)는 모든 차원을 원하는 순서로 재배열할 수 있어 더 유연합니다. (N,C,H,W)→(N,H,W,C)로 변환할 때는 permute(0,2,3,1)을 사용합니다."
+  },
+  {
+    "id": "q7",
+    "question": "다음 코드의 결과 shape은?\n\n```python\nimport torch\nt = torch.zeros(2, 3, 4)\nresult = t.permute(2, 0, 1)\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([4, 2, 3])",
+      "torch.Size([2, 4, 3])",
+      "torch.Size([3, 2, 4])",
+      "torch.Size([4, 3, 2])"
+    ],
+    "answer": 0,
+    "explanation": "permute(2, 0, 1)은 원래 2번 차원을 0번으로, 0번 차원을 1번으로, 1번 차원을 2번으로 이동합니다. 원래 shape (2, 3, 4)에서 dim 순서를 [2,0,1]로 바꾸면 (4, 2, 3)이 됩니다."
+  },
+  {
+    "id": "q8",
+    "question": "torch.cat()과 torch.stack()의 차이는?\n\n```python\na = torch.zeros(3, 4)\nb = torch.zeros(3, 4)\n\ncat_result = torch.cat([a, b], dim=0)\nstack_result = torch.stack([a, b], dim=0)\n```",
+    "options": [
+      "cat은 새 차원을 생성, stack은 기존 차원을 따라 연결",
+      "cat은 기존 차원을 따라 연결하여 shape이 커지고, stack은 새 차원을 생성한다",
+      "두 함수는 동일한 결과를 낸다",
+      "stack은 dtype이 다른 텐서도 연결 가능하다"
+    ],
+    "answer": 1,
+    "explanation": "cat([a,b], dim=0)은 dim=0을 따라 연결: (3,4)+(3,4) → (6,4). stack([a,b], dim=0)은 새로운 dim=0을 만들어 쌓음: (3,4)+(3,4) → (2,3,4). stack은 같은 shape의 텐서들을 묶어 배치를 만들 때 유용합니다."
+  },
+  {
+    "id": "q9",
+    "question": "torch.chunk()와 torch.split()의 차이는?",
+    "options": [
+      "chunk는 균등 분할 개수를 지정, split은 각 조각의 크기를 지정",
+      "split은 항상 균등하게 분할한다",
+      "chunk는 2D 텐서에만 사용 가능하다",
+      "두 함수는 완전히 동일하다"
+    ],
+    "answer": 0,
+    "explanation": "torch.chunk(t, chunks, dim)은 몇 개로 나눌지 지정합니다. torch.split(t, split_size, dim)은 각 조각의 크기를 지정합니다. split_size가 정수면 균등 분할, 리스트면 각 크기로 비균등 분할합니다."
+  },
+  {
+    "id": "q10",
+    "question": "t.flatten()과 t.view(-1)의 차이는?",
+    "options": [
+      "flatten()은 항상 복사본을 반환하고, view(-1)은 메모리를 공유한다",
+      "flatten()은 non-contiguous 텐서에도 동작하며, 특정 차원 범위만 펼칠 수 있다",
+      "view(-1)이 더 많은 메모리를 사용한다",
+      "flatten()은 GPU 텐서에서만 동작한다"
+    ],
+    "answer": 1,
+    "explanation": "view(-1)은 contiguous 텐서에서만 동작합니다. flatten()은 non-contiguous 텐서도 처리하며, flatten(start_dim, end_dim)으로 특정 차원 범위만 펼칠 수 있습니다. 예: (2,3,4).flatten(1)은 (2,12)가 됩니다."
+  },
+  {
+    "id": "q11",
+    "question": "다음 코드에서 view()가 실패하는 이유는?\n\n```python\nt = torch.zeros(4, 3)\nt_t = t.t()  # transpose\nresult = t_t.view(-1)  # 에러 발생!\n```",
+    "options": [
+      "전치된 텐서는 view()를 지원하지 않는 dtype이 된다",
+      "전치 후 텐서가 non-contiguous가 되므로 view() 사용 불가",
+      "t_t의 numel이 바뀌어 -1 계산이 불가능하다",
+      "view()는 2D 이상의 텐서에서만 동작한다"
+    ],
+    "answer": 1,
+    "explanation": "t.t()로 전치하면 메모리 레이아웃은 유지되고 stride만 바뀌어 non-contiguous 상태가 됩니다. view()는 contiguous 메모리를 요구하므로 RuntimeError가 발생합니다. t_t.contiguous().view(-1) 또는 t_t.reshape(-1)로 해결합니다."
+  },
+  {
+    "id": "q12",
+    "question": "CNN 출력 (N, C, H, W)를 완전연결층의 입력으로 변환하는 올바른 코드는?",
+    "options": [
+      "x.view(N, -1)",
+      "x.view(N, C*H*W)",
+      "x.flatten(1)",
+      "위 모두 올바르며, flatten(1)이 가장 안전하다"
+    ],
+    "answer": 3,
+    "explanation": "세 방법 모두 (N, C, H, W)를 (N, C*H*W)로 변환합니다. x.view(N, -1)과 x.view(N, C*H*W)는 N을 하드코딩해야 하고 non-contiguous 시 실패할 수 있습니다. x.flatten(1)은 dim=1부터 끝까지 펼치므로 N은 유지하고 나머지를 합쳐 가장 안전합니다."
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "q1",
+    "question": "torch.tensor()와 torch.Tensor()의 차이점으로 옳은 것은?",
+    "options": [
+      "두 함수는 완전히 동일하다",
+      "torch.tensor()는 데이터를 복사하고 dtype을 추론하지만, torch.Tensor()는 torch.FloatTensor를 반환하는 클래스 생성자다",
+      "torch.Tensor()가 항상 더 빠르다",
+      "torch.tensor()는 GPU 텐서만 생성한다"
+    ],
+    "answer": 1,
+    "explanation": "torch.tensor()는 함수로서 입력 데이터를 복사하고 dtype을 자동 추론합니다. torch.Tensor()는 클래스 생성자로 기본적으로 float32 타입(FloatTensor)을 반환합니다. 일반적으로 torch.tensor()를 사용하는 것이 권장됩니다."
+  },
+  {
+    "id": "q2",
+    "question": "다음 코드의 출력 dtype으로 올바른 것은?\n\n```python\nimport torch\nt = torch.tensor([1, 2, 3])\nprint(t.dtype)\n```",
+    "options": [
+      "torch.float32",
+      "torch.float64",
+      "torch.int32",
+      "torch.int64"
+    ],
+    "answer": 3,
+    "explanation": "Python의 int 리스트를 torch.tensor()에 전달하면 기본적으로 torch.int64(long) 타입으로 추론됩니다. float 리스트를 전달하면 torch.float32가 됩니다."
+  },
+  {
+    "id": "q3",
+    "question": "torch.zeros(), torch.ones(), torch.empty()의 차이점을 올바르게 설명한 것은?",
+    "options": [
+      "세 함수 모두 동일한 결과를 반환한다",
+      "zeros는 0으로, ones는 1로 초기화하고, empty는 메모리를 할당만 하고 초기화하지 않는다",
+      "empty는 항상 0으로 초기화된다",
+      "ones는 랜덤한 1과 0의 조합으로 초기화된다"
+    ],
+    "answer": 1,
+    "explanation": "torch.zeros()는 모든 원소를 0으로, torch.ones()는 1로 초기화합니다. torch.empty()는 메모리만 할당하고 초기화를 건너뛰어 이전 메모리의 임의의 값이 남아있을 수 있습니다. empty는 초기화 비용이 없어 이후 덮어쓸 예정인 경우 사용합니다."
+  },
+  {
+    "id": "q4",
+    "question": "다음 중 shape (3, 4)의 랜덤 텐서를 생성하는 올바른 코드는?",
+    "options": [
+      "torch.rand(3, 4) - [0, 1) 균등분포",
+      "torch.randn(3, 4) - 표준정규분포",
+      "torch.randint(0, 10, (3, 4)) - [0, 10) 정수 균등분포",
+      "위의 모두"
+    ],
+    "answer": 3,
+    "explanation": "세 함수 모두 shape (3, 4)의 랜덤 텐서를 생성합니다. rand는 [0,1) 균등분포, randn은 평균 0 표준편차 1의 표준정규분포, randint는 지정 범위의 정수 균등분포를 사용합니다."
+  },
+  {
+    "id": "q5",
+    "question": "torch.arange(1, 10, 2)의 결과로 올바른 것은?",
+    "options": [
+      "tensor([1, 2, 3, 4, 5, 6, 7, 8, 9])",
+      "tensor([1, 3, 5, 7, 9])",
+      "tensor([1, 3, 5, 7])",
+      "tensor([2, 4, 6, 8])"
+    ],
+    "answer": 1,
+    "explanation": "torch.arange(start, end, step)는 start부터 end 미만까지 step 간격으로 값을 생성합니다. arange(1, 10, 2)는 1, 3, 5, 7, 9를 생성합니다. end값인 10은 포함되지 않습니다."
+  },
+  {
+    "id": "q6",
+    "question": "torch.linspace(0, 1, 5)의 결과로 올바른 것은?",
+    "options": [
+      "tensor([0.0, 0.2, 0.4, 0.6, 0.8])",
+      "tensor([0.0, 0.25, 0.5, 0.75, 1.0])",
+      "tensor([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])",
+      "tensor([0.1, 0.3, 0.5, 0.7, 0.9])"
+    ],
+    "answer": 1,
+    "explanation": "torch.linspace(start, end, steps)는 start부터 end까지 steps개의 균등 간격 값을 생성합니다. linspace(0, 1, 5)는 0, 0.25, 0.5, 0.75, 1.0 총 5개 값입니다. arange와 달리 end값이 포함됩니다."
+  },
+  {
+    "id": "q7",
+    "question": "다음 코드에서 발생할 수 있는 문제는?\n\n```python\nimport numpy as np\nimport torch\n\narr = np.array([1.0, 2.0, 3.0])\nt = torch.from_numpy(arr)\narr[0] = 99\nprint(t[0])  # 결과는?\n```",
+    "options": [
+      "1.0 - 복사되었으므로 변경 없음",
+      "99.0 - 메모리를 공유하므로 함께 변경됨",
+      "에러 발생",
+      "0.0 - 초기화됨"
+    ],
+    "answer": 1,
+    "explanation": "torch.from_numpy()로 생성된 텐서는 NumPy 배열과 메모리를 공유합니다(zero-copy). 따라서 NumPy 배열을 수정하면 텐서도 동일하게 변경됩니다. 독립적인 복사본이 필요하다면 torch.tensor(arr)를 사용해야 합니다."
+  },
+  {
+    "id": "q8",
+    "question": "특정 텐서와 동일한 shape과 dtype을 가진 0 텐서를 만들기 위한 올바른 방법은?",
+    "options": [
+      "torch.zeros(t.shape)",
+      "torch.zeros_like(t)",
+      "t * 0",
+      "위의 모두 가능하지만 zeros_like가 가장 명확하다"
+    ],
+    "answer": 3,
+    "explanation": "세 방법 모두 0 텐서를 만들 수 있지만 미묘한 차이가 있습니다. torch.zeros_like(t)는 shape, dtype, device를 모두 복사합니다. torch.zeros(t.shape)는 shape만 맞추고 기본 dtype(float32)을 사용합니다. t * 0은 dtype을 유지하지만 연산 비용이 있습니다. zeros_like가 가장 의도가 명확합니다."
+  },
+  {
+    "id": "q9",
+    "question": "다음 중 재현 가능한(reproducible) 랜덤 텐서를 생성하는 올바른 코드는?",
+    "options": [
+      "torch.rand(3, 3)",
+      "torch.manual_seed(42); torch.rand(3, 3)",
+      "torch.random.rand(3, 3, seed=42)",
+      "torch.fixed_rand(3, 3, seed=42)"
+    ],
+    "answer": 1,
+    "explanation": "torch.manual_seed(n)으로 시드를 설정한 후 랜덤 함수를 호출하면 항상 동일한 결과를 얻을 수 있습니다. seed는 torch.rand()의 인자로 직접 전달하는 방식이 아닙니다."
+  },
+  {
+    "id": "q10",
+    "question": "torch.full((2, 3), 7)의 결과는?",
+    "options": [
+      "shape (2, 3)이고 모든 원소가 7인 텐서",
+      "shape (7,)이고 원소가 2와 3인 텐서",
+      "shape (2, 3, 7)인 0 텐서",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "torch.full(size, fill_value)는 지정한 size의 텐서를 fill_value로 채워 반환합니다. torch.full((2, 3), 7)은 2행 3열이고 모든 원소가 7인 텐서를 생성합니다."
+  },
+  {
+    "id": "q11",
+    "question": "다음 코드의 결과로 올바른 것은?\n\n```python\nimport torch\nt = torch.tensor([1, 2, 3], dtype=torch.float32)\nprint(t.dtype)\n```",
+    "options": [
+      "torch.int64",
+      "torch.float32",
+      "torch.float64",
+      "torch.int32"
+    ],
+    "answer": 1,
+    "explanation": "dtype 인자를 명시적으로 지정하면 입력 데이터의 타입과 관계없이 해당 dtype으로 텐서가 생성됩니다. 정수 리스트를 전달했지만 dtype=torch.float32를 지정했으므로 float32 텐서가 됩니다."
+  },
+  {
+    "id": "q12",
+    "question": "Python의 중첩 리스트로 2D 텐서를 생성할 때, 모든 내부 리스트의 길이가 다르면 어떻게 되는가?\n\n```python\ntorch.tensor([[1, 2, 3], [4, 5]])\n```",
+    "options": [
+      "자동으로 0으로 패딩되어 shape (2, 3)이 됨",
+      "ValueError 또는 RuntimeError가 발생함",
+      "shape (2,)의 1차원 텐서가 됨",
+      "가장 짧은 리스트 기준으로 잘려서 shape (2, 2)가 됨"
+    ],
+    "answer": 1,
+    "explanation": "PyTorch는 직사각형(rectangular) 형태의 데이터만 텐서로 변환할 수 있습니다. 내부 리스트의 길이가 다르면 ValueError가 발생합니다. 가변 길이 시퀀스를 처리하려면 패딩을 직접 추가해야 합니다."
+  }
+]

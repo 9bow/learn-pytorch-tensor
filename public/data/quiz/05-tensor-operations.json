@@ -1,0 +1,146 @@
+[
+  {
+    "id": "q1",
+    "question": "다음 두 코드의 차이점은?\n\n```python\na = torch.tensor([1.0, 2.0, 3.0])\nb = torch.tensor([4.0, 5.0, 6.0])\n\nc = a + b          # 방법 1\nd = torch.add(a, b) # 방법 2\n```",
+    "options": [
+      "c는 새 텐서를 반환하고, d는 a를 in-place로 수정한다",
+      "두 코드는 동일하다 - 둘 다 새 텐서를 반환한다",
+      "방법 2는 더 느리다",
+      "방법 1은 GPU에서 동작하지 않는다"
+    ],
+    "answer": 1,
+    "explanation": "a + b와 torch.add(a, b)는 동일하게 새 텐서를 반환합니다. in-place 연산은 a.add_(b)처럼 언더스코어(_)를 붙입니다. 연산자 오버로딩과 함수 형태 모두 동일한 결과를 냅니다."
+  },
+  {
+    "id": "q2",
+    "question": "In-place 연산의 위험성으로 올바른 것은?\n\n```python\na = torch.tensor([1.0, 2.0], requires_grad=True)\na.add_(1)  # in-place 연산\n```",
+    "options": [
+      "메모리 사용량이 2배가 된다",
+      "autograd가 추적하는 텐서에 in-place 연산을 하면 역전파 시 에러가 발생할 수 있다",
+      "in-place 연산은 항상 더 빠르다",
+      "in-place 연산은 requires_grad=True일 때만 동작한다"
+    ],
+    "answer": 1,
+    "explanation": "in-place 연산(add_, mul_ 등)은 기존 텐서의 값을 직접 수정합니다. autograd가 역전파를 위해 저장해둔 중간값이 변경되어 그래디언트 계산 오류가 발생할 수 있습니다. 학습 중에는 in-place 연산을 피하는 것이 안전합니다."
+  },
+  {
+    "id": "q3",
+    "question": "다음 코드에서 행렬 곱셈의 올바른 방법은?\n\n```python\nA = torch.randn(3, 4)\nB = torch.randn(4, 5)\n```",
+    "options": [
+      "A * B",
+      "torch.matmul(A, B) 또는 A @ B",
+      "torch.mul(A, B)",
+      "A.dot(B)"
+    ],
+    "answer": 1,
+    "explanation": "행렬 곱셈은 torch.matmul() 또는 @ 연산자를 사용합니다. A * B와 torch.mul(A, B)는 원소별(element-wise) 곱셈으로 shape이 같아야 합니다. A.dot(B)는 1D 텐서의 내적에만 사용합니다."
+  },
+  {
+    "id": "q4",
+    "question": "다음 코드의 출력 결과는?\n\n```python\nimport torch\na = torch.tensor([1, 2, 3, 4, 5], dtype=torch.float32)\nprint(a.sum(), a.mean(), a.max())\n```",
+    "options": [
+      "tensor(15.) tensor(3.) tensor(5.)",
+      "15 3.0 5",
+      "tensor(15.) tensor(2.5) tensor(5.)",
+      "tensor(14.) tensor(3.) tensor(5.)"
+    ],
+    "answer": 0,
+    "explanation": "sum()=1+2+3+4+5=15, mean()=15/5=3.0, max()=5 모두 텐서 형태로 반환됩니다. 스칼라 텐서를 Python 숫자로 변환하려면 .item()을 사용합니다."
+  },
+  {
+    "id": "q5",
+    "question": "dim 인자를 사용한 reduction 연산의 결과 shape은?\n\n```python\nimport torch\nt = torch.zeros(3, 4, 5)\nresult = t.sum(dim=1)\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([3, 5])",
+      "torch.Size([4])",
+      "torch.Size([3, 4])",
+      "torch.Size([12])"
+    ],
+    "answer": 0,
+    "explanation": "dim=1로 sum하면 1번 차원(크기 4)이 제거됩니다. shape (3, 4, 5)에서 dim=1이 제거되면 (3, 5)가 됩니다. keepdim=True를 추가하면 (3, 1, 5)로 차원을 유지합니다."
+  },
+  {
+    "id": "q6",
+    "question": "torch.eq(), torch.lt(), torch.gt()의 반환 타입은?",
+    "options": [
+      "torch.float32 텐서 (0.0 또는 1.0)",
+      "torch.bool 텐서 (True 또는 False)",
+      "torch.int32 텐서 (0 또는 1)",
+      "Python bool 값"
+    ],
+    "answer": 1,
+    "explanation": "비교 연산자(==, <, >, !=, <=, >=)와 그에 대응하는 함수(torch.eq, torch.lt 등)는 torch.bool dtype의 텐서를 반환합니다. boolean 마스킹이나 조건부 연산에 직접 사용할 수 있습니다."
+  },
+  {
+    "id": "q7",
+    "question": "다음 코드에서 torch.clamp()의 역할은?\n\n```python\nt = torch.tensor([-2.0, -1.0, 0.0, 1.0, 2.0])\nresult = torch.clamp(t, min=-1.0, max=1.0)\n```",
+    "options": [
+      "t의 모든 값을 [-1, 1] 범위로 정규화한다",
+      "t의 값 중 -1보다 작으면 -1로, 1보다 크면 1로 클리핑한다",
+      "t에서 -1과 1 사이의 값만 추출한다",
+      "에러 발생"
+    ],
+    "answer": 1,
+    "explanation": "torch.clamp(input, min, max)는 원소값을 [min, max] 범위로 제한합니다. min보다 작으면 min으로, max보다 크면 max로 대체됩니다. 결과: tensor([-1., -1., 0., 1., 1.])."
+  },
+  {
+    "id": "q8",
+    "question": "다음 중 선형대수 연산이 올바르게 설명된 것은?",
+    "options": [
+      "torch.mm()은 배치 행렬 곱을 지원한다",
+      "torch.bmm()은 3D 텐서 배치의 행렬 곱을 수행한다",
+      "torch.dot()는 2D 행렬의 행렬 곱을 수행한다",
+      "torch.matmul()은 2D 행렬에만 사용 가능하다"
+    ],
+    "answer": 1,
+    "explanation": "torch.bmm(A, B)는 shape (batch, n, m)과 (batch, m, k)의 배치 행렬 곱으로 (batch, n, k)를 반환합니다. torch.mm()은 2D 행렬에만, torch.dot()는 1D 벡터 내적에만 사용합니다. torch.matmul()은 브로드캐스팅을 지원하는 범용 함수입니다."
+  },
+  {
+    "id": "q9",
+    "question": "다음 코드의 결과는?\n\n```python\nimport torch\na = torch.tensor([1, 0, 1, 0], dtype=torch.bool)\nb = torch.tensor([1, 1, 0, 0], dtype=torch.bool)\nprint(a & b, a | b)\n```",
+    "options": [
+      "tensor([True, False, False, False]) tensor([True, True, True, False])",
+      "tensor([1, 0, 0, 0]) tensor([1, 1, 1, 0])",
+      "tensor([True, False, False, False]) tensor([True, True, True, True])",
+      "에러 발생"
+    ],
+    "answer": 0,
+    "explanation": "bool 텐서에서 &는 AND, |는 OR 연산을 수행합니다. AND: [T&T, F&T, T&F, F&F] = [True, False, False, False]. OR: [T|T, F|T, T|F, F|F] = [True, True, True, False]."
+  },
+  {
+    "id": "q10",
+    "question": "torch.topk(t, k=3)의 반환값은?",
+    "options": [
+      "상위 k개 값만 포함하는 텐서",
+      "상위 k개 값과 해당 인덱스를 포함하는 named tuple",
+      "하위 k개 값의 합",
+      "상위 k개의 정렬된 텐서와 원래 인덱스"
+    ],
+    "answer": 1,
+    "explanation": "torch.topk(input, k)는 (values, indices) 두 텐서를 포함하는 named tuple을 반환합니다. values는 상위 k개의 값, indices는 원래 텐서에서의 위치입니다. result.values, result.indices로 접근합니다."
+  },
+  {
+    "id": "q11",
+    "question": "다음 코드에서 torch.einsum()이 수행하는 연산은?\n\n```python\nA = torch.randn(3, 4)\nB = torch.randn(4, 5)\nC = torch.einsum('ij,jk->ik', A, B)\n```",
+    "options": [
+      "원소별(element-wise) 곱셈",
+      "행렬 곱셈 (matmul)",
+      "외적(outer product)",
+      "내적(inner product)"
+    ],
+    "answer": 1,
+    "explanation": "einsum 표기 'ij,jk->ik'는 i행 j열 행렬과 j행 k열 행렬의 곱으로 i행 k열 결과를 만듭니다. j 인덱스가 공유되고 출력에 없으므로 j 방향으로 합산됩니다. 이는 표준 행렬 곱셈입니다."
+  },
+  {
+    "id": "q12",
+    "question": "다음 중 그래디언트 계산 없이 추론(inference)만 수행할 때 사용하는 올바른 방법은?",
+    "options": [
+      "torch.no_autograd():",
+      "with torch.no_grad():",
+      "model.eval()만으로 충분하다",
+      "requires_grad=False로 설정한다"
+    ],
+    "answer": 1,
+    "explanation": "torch.no_grad() 컨텍스트 매니저 내에서는 autograd가 비활성화되어 중간 활성값을 저장하지 않습니다. 메모리 절약과 연산 속도 향상에 도움됩니다. model.eval()은 드롭아웃/배치정규화 동작 변경이며, no_grad()와 함께 사용하는 것이 올바릅니다."
+  }
+]

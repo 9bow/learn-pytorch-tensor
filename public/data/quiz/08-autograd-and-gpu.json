@@ -1,0 +1,146 @@
+[
+  {
+    "id": "q1",
+    "question": "requires_grad=True로 설정된 텐서의 의미는?",
+    "options": [
+      "텐서가 GPU에서만 실행된다",
+      "해당 텐서에 관한 모든 연산이 계산 그래프에 추적되어 역전파 시 그래디언트가 계산된다",
+      "텐서가 자동으로 학습률에 따라 업데이트된다",
+      "텐서의 값이 변경 불가능해진다"
+    ],
+    "answer": 1,
+    "explanation": "requires_grad=True는 해당 텐서를 포함하는 모든 연산을 계산 그래프(computation graph)에 기록하도록 합니다. .backward() 호출 시 이 그래프를 따라 체인룰로 그래디언트가 계산되어 .grad 속성에 저장됩니다."
+  },
+  {
+    "id": "q2",
+    "question": "다음 코드에서 x.grad의 값은?\n\n```python\nimport torch\nx = torch.tensor(3.0, requires_grad=True)\ny = x ** 2\ny.backward()\nprint(x.grad)\n```",
+    "options": [
+      "tensor(9.0)",
+      "tensor(6.0)",
+      "tensor(3.0)",
+      "tensor(2.0)"
+    ],
+    "answer": 1,
+    "explanation": "y = x²이면 dy/dx = 2x입니다. x=3.0일 때 그래디언트는 2×3=6.0입니다. backward()는 스칼라 출력에서 역전파를 수행하여 각 requires_grad=True 텐서의 .grad에 값을 누적합니다."
+  },
+  {
+    "id": "q3",
+    "question": "그래디언트가 누적(accumulate)되는 문제를 피하려면?",
+    "options": [
+      "backward()를 호출하기 전에 optimizer.step()을 먼저 호출한다",
+      "각 iteration에서 optimizer.zero_grad() 또는 x.grad.zero_()로 그래디언트를 초기화한다",
+      "requires_grad=False로 설정한 후 True로 다시 설정한다",
+      "새 텐서를 매번 새로 만든다"
+    ],
+    "answer": 1,
+    "explanation": "PyTorch는 backward() 호출 시 그래디언트를 .grad에 더합니다(누적). 여러 iteration에서 반복 학습할 때 이전 그래디언트가 남아있으면 잘못된 업데이트가 됩니다. 매 iteration 시작 전 optimizer.zero_grad()로 초기화해야 합니다."
+  },
+  {
+    "id": "q4",
+    "question": "torch.no_grad() 컨텍스트 매니저의 주요 효과는?",
+    "options": [
+      "텐서를 CPU로 이동시킨다",
+      "그래디언트 계산을 비활성화하여 메모리를 절약하고 연산 속도를 높인다",
+      "모델의 가중치가 변경되지 않도록 고정한다",
+      "배치 정규화와 드롭아웃을 비활성화한다"
+    ],
+    "answer": 1,
+    "explanation": "with torch.no_grad():는 autograd 엔진을 비활성화하여 중간 활성값을 저장하지 않습니다. 추론(inference) 시 그래디언트가 필요 없으므로 메모리를 절약하고 약 50% 속도 향상이 가능합니다. 배치 정규화/드롭아웃 동작 변경은 model.eval()의 역할입니다."
+  },
+  {
+    "id": "q5",
+    "question": "CUDA를 사용할 수 있는지 확인하고 텐서를 GPU로 이동하는 올바른 코드는?",
+    "options": [
+      "t.gpu() if torch.cuda.is_available() else t",
+      "t.to('cuda') if torch.cuda.is_available() else t",
+      "t.cuda() if torch.has_cuda else t",
+      "t.to(device='gpu') if cuda else t"
+    ],
+    "answer": 1,
+    "explanation": "torch.cuda.is_available()로 GPU 가용성을 확인하고, t.to('cuda') 또는 t.to(device)로 GPU로 이동합니다. 일반적으로 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')로 device를 먼저 정의한 후 t.to(device)를 사용합니다."
+  },
+  {
+    "id": "q6",
+    "question": "CPU 텐서와 GPU 텐서를 직접 연산하면 어떻게 되는가?",
+    "options": [
+      "자동으로 GPU로 이동되어 연산이 수행된다",
+      "RuntimeError가 발생한다 - 같은 device에 있어야 한다",
+      "CPU에서 연산이 수행된다",
+      "느리지만 정상 동작한다"
+    ],
+    "answer": 1,
+    "explanation": "PyTorch는 서로 다른 device에 있는 텐서 간의 연산을 허용하지 않습니다. RuntimeError: Expected all tensors to be on the same device가 발생합니다. 연산 전에 모든 텐서를 동일한 device로 이동해야 합니다."
+  },
+  {
+    "id": "q7",
+    "question": "다음 코드에서 leaf 텐서와 non-leaf 텐서의 차이는?\n\n```python\nx = torch.tensor(2.0, requires_grad=True)  # leaf\ny = x * 3  # non-leaf\n```",
+    "options": [
+      "leaf 텐서는 역전파 후 .grad에 값이 저장되고, non-leaf는 기본적으로 .grad가 저장되지 않는다",
+      "leaf 텐서는 GPU에 있고, non-leaf는 CPU에 있다",
+      "non-leaf 텐서는 requires_grad=False이다",
+      "두 텐서의 차이는 없다"
+    ],
+    "answer": 0,
+    "explanation": "leaf 텐서는 사용자가 직접 생성한 텐서(계산 그래프의 시작점)입니다. backward() 후 .grad에 그래디언트가 저장됩니다. non-leaf(중간) 텐서는 연산의 결과로, 기본적으로 .grad가 저장되지 않습니다(메모리 절약). retain_grad()를 호출하면 non-leaf의 .grad도 유지할 수 있습니다."
+  },
+  {
+    "id": "q8",
+    "question": "모델 학습 시 파라미터 업데이트의 올바른 순서는?",
+    "options": [
+      "backward() → zero_grad() → step()",
+      "zero_grad() → forward() → backward() → step()",
+      "step() → zero_grad() → backward()",
+      "forward() → step() → backward() → zero_grad()"
+    ],
+    "answer": 1,
+    "explanation": "올바른 순서: ① optimizer.zero_grad() - 이전 그래디언트 초기화 ② forward pass - 예측값 계산 ③ loss 계산 ④ loss.backward() - 그래디언트 계산 ⑤ optimizer.step() - 파라미터 업데이트. zero_grad()를 step() 이후 또는 backward() 이전 언제든 호출해도 되지만, 일반적으로 iteration 시작 시 호출합니다."
+  },
+  {
+    "id": "q9",
+    "question": "GPU 메모리 효율을 위한 올바른 방법이 아닌 것은?",
+    "options": [
+      "추론 시 torch.no_grad() 사용",
+      "불필요한 중간 텐서를 del로 삭제 후 torch.cuda.empty_cache() 호출",
+      "모든 텐서를 float64로 사용하여 정밀도 향상",
+      "가능한 경우 in-place 연산 사용"
+    ],
+    "answer": 2,
+    "explanation": "float64는 float32의 2배 메모리를 사용합니다. 딥러닝에서 float32로도 충분하며, 혼합 정밀도(float16/bfloat16)를 사용하면 메모리를 절반으로 줄일 수 있습니다. no_grad(), empty_cache(), in-place 연산은 모두 메모리 절약에 도움됩니다."
+  },
+  {
+    "id": "q10",
+    "question": "torch.cuda.empty_cache()의 역할로 옳은 것은?",
+    "options": [
+      "모든 GPU 텐서를 삭제한다",
+      "PyTorch가 캐시하고 있는 사용되지 않는 GPU 메모리를 OS에 반환한다",
+      "GPU 메모리를 0으로 초기화한다",
+      "GPU에서 CPU로 데이터를 이동한다"
+    ],
+    "answer": 1,
+    "explanation": "PyTorch는 효율을 위해 해제된 GPU 메모리를 OS에 즉시 반환하지 않고 캐시합니다. torch.cuda.empty_cache()는 이 캐시를 OS에 반환합니다. 단, 현재 사용 중인 메모리는 해제하지 않으며, del로 텐서를 삭제한 후 호출해야 효과가 있습니다."
+  },
+  {
+    "id": "q11",
+    "question": "torch.autograd.grad()와 .backward()의 차이는?",
+    "options": [
+      "backward()는 스칼라에만 사용 가능하고 .grad에 저장하는 반면, autograd.grad()는 특정 입력에 대한 그래디언트를 직접 반환한다",
+      "autograd.grad()는 GPU에서만 동작한다",
+      "두 함수는 동일한 결과를 낸다",
+      "backward()는 고차 미분에 사용하고, autograd.grad()는 1차 미분에만 사용한다"
+    ],
+    "answer": 0,
+    "explanation": "backward()는 계산 그래프 전체를 역전파하여 모든 leaf 텐서의 .grad를 업데이트합니다. torch.autograd.grad(outputs, inputs)는 특정 입출력 쌍에 대한 그래디언트를 직접 반환하며, create_graph=True로 고차 미분도 지원합니다. 메타러닝(MAML 등)에서 유용합니다."
+  },
+  {
+    "id": "q12",
+    "question": "다음 코드에서 detach()의 역할은?\n\n```python\nx = torch.randn(3, requires_grad=True)\ny = x * 2\nz = y.detach()  # 계산 그래프에서 분리\nprint(z.requires_grad)\n```",
+    "options": [
+      "True - detach()는 그래디언트를 보존한다",
+      "False - detach()는 계산 그래프에서 텐서를 분리하여 그래디언트가 흐르지 않는다",
+      "에러 발생",
+      "None"
+    ],
+    "answer": 1,
+    "explanation": "detach()는 텐서를 현재 계산 그래프에서 분리하여 requires_grad=False인 새 텐서를 반환합니다. 데이터는 공유되지만 그래디언트가 이 텐서를 통해 흐르지 않습니다. 손실 모니터링, 타겟 네트워크(DQN), NumPy 변환 전(.detach().numpy()) 등에 사용합니다."
+  }
+]

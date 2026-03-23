@@ -1,0 +1,122 @@
+[
+  {
+    "id": "q1",
+    "question": "PyTorch 브로드캐스팅의 기본 규칙으로 옳은 것은?",
+    "options": [
+      "두 텐서의 shape이 완전히 동일해야만 연산 가능하다",
+      "shape을 오른쪽(trailing dimension)부터 비교하여, 같거나 하나가 1이거나 한쪽이 없으면 호환된다",
+      "브로드캐스팅은 항상 큰 텐서의 shape을 따른다",
+      "브로드캐스팅은 1D 텐서에만 적용된다"
+    ],
+    "answer": 1,
+    "explanation": "브로드캐스팅은 shape을 오른쪽부터 비교합니다. 각 차원이 ① 같거나 ② 한쪽이 1이거나 ③ 한쪽 텐서에 해당 차원이 없으면 호환됩니다. 크기 1인 차원은 다른 텐서의 해당 차원 크기만큼 복사되어 확장됩니다."
+  },
+  {
+    "id": "q2",
+    "question": "다음 중 브로드캐스팅이 가능한 shape 조합은?",
+    "options": [
+      "(3, 4)와 (4, 3)",
+      "(3, 4)와 (3, 1)",
+      "(2, 3, 4)와 (3, 3)",
+      "(2, 3)와 (2, 4)"
+    ],
+    "answer": 1,
+    "explanation": "(3, 4)와 (3, 1): 오른쪽부터 비교 시 4 vs 1(한쪽이 1이므로 OK), 3 vs 3(같으므로 OK). 결과 shape은 (3, 4)입니다. 나머지는 호환되지 않아 에러가 발생합니다."
+  },
+  {
+    "id": "q3",
+    "question": "다음 코드의 결과 shape은?\n\n```python\nimport torch\na = torch.zeros(5, 1, 4)\nb = torch.zeros(3, 1)\nresult = a + b\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([5, 3, 4])",
+      "에러 발생",
+      "torch.Size([5, 1, 4])",
+      "torch.Size([5, 3, 1])"
+    ],
+    "answer": 0,
+    "explanation": "오른쪽부터 정렬: a=(5,1,4), b=(1,3,1). 차원별 비교: 4 vs 1→4, 1 vs 3→3, 5 vs 없음→5. 결과 shape은 (5, 3, 4)입니다. b의 shape (3, 1)은 왼쪽에 1이 추가되어 (1, 3, 1)로 처리됩니다."
+  },
+  {
+    "id": "q4",
+    "question": "다음 코드에서 브로드캐스팅이 수행하는 작업은?\n\n```python\nX = torch.randn(100, 3)  # 100개 샘플, 3개 특성\nmean = torch.tensor([1.0, 2.0, 3.0])  # shape (3,)\nresult = X - mean\n```",
+    "options": [
+      "X의 모든 원소에서 mean의 평균값을 뺀다",
+      "각 행(샘플)에서 mean 벡터를 빼는 특성별 정규화를 수행한다",
+      "에러 발생 - shape이 맞지 않음",
+      "X의 첫 번째 행에서만 mean을 뺀다"
+    ],
+    "answer": 1,
+    "explanation": "X shape (100, 3), mean shape (3,). 브로드캐스팅 시 mean이 (1, 3)→(100, 3)으로 확장됩니다. 결과적으로 모든 100개 샘플에 대해 각 특성에서 해당 mean 값을 빼는 특성별 정규화가 수행됩니다."
+  },
+  {
+    "id": "q5",
+    "question": "열 벡터와 행 벡터의 외적(outer product)을 브로드캐스팅으로 계산하는 코드는?\n\n```python\na = torch.tensor([1, 2, 3])  # shape (3,)\nb = torch.tensor([10, 20, 30, 40])  # shape (4,)\n```",
+    "options": [
+      "a * b",
+      "a.unsqueeze(1) * b",
+      "a.unsqueeze(0) * b",
+      "torch.outer(a, b) 로만 가능"
+    ],
+    "answer": 1,
+    "explanation": "a.unsqueeze(1)은 shape (3,1), b는 shape (4,)→(1,4)로 해석됩니다. (3,1) * (1,4) → (3,4) 브로드캐스팅으로 외적이 계산됩니다. torch.outer(a, b)도 동일 결과를 내지만, 브로드캐스팅 방식이 더 일반적으로 응용됩니다."
+  },
+  {
+    "id": "q6",
+    "question": "브로드캐스팅이 실패하는 경우는?\n\n```python\na = torch.zeros(3, 4)\nb = torch.zeros(2, 4)\nresult = a + b  # 에러?\n```",
+    "options": [
+      "브로드캐스팅으로 자동 처리된다",
+      "에러 발생 - 첫 번째 차원 3과 2가 모두 1이 아니라 다르므로 호환 불가",
+      "b가 3으로 확장되어 처리된다",
+      "a가 2로 잘려서 처리된다"
+    ],
+    "answer": 1,
+    "explanation": "브로드캐스팅 규칙: 차원이 같거나, 한쪽이 1이어야 합니다. 3과 2는 같지 않고 어느 쪽도 1이 아니므로 RuntimeError가 발생합니다. PyTorch는 자동으로 데이터를 잘라내거나 반복하지 않습니다."
+  },
+  {
+    "id": "q7",
+    "question": "브로드캐스팅은 실제로 데이터를 복사하는가?",
+    "options": [
+      "항상 실제 메모리 복사가 발생한다",
+      "개념적으로는 확장이지만, PyTorch는 가능한 경우 실제 복사 없이 stride 트릭으로 처리한다",
+      "GPU에서만 실제 복사가 발생한다",
+      "expand()를 호출할 때만 복사가 발생한다"
+    ],
+    "answer": 1,
+    "explanation": "브로드캐스팅은 stride=0인 가상 확장을 통해 실제 메모리 복사 없이 구현됩니다. .expand()도 마찬가지로 복사 없이 가상 확장합니다. .repeat()는 실제 복사를 수행합니다. 연산 수행 시에는 실제 메모리 접근이 일어납니다."
+  },
+  {
+    "id": "q8",
+    "question": "다음 코드에서 keepdim=True가 브로드캐스팅에 필요한 이유는?\n\n```python\nX = torch.randn(4, 3)\nmean = X.mean(dim=1, keepdim=True)  # shape (4, 1)\nresult = X - mean  # 브로드캐스팅\n```",
+    "options": [
+      "keepdim=True가 없으면 mean이 음수가 된다",
+      "keepdim=False이면 mean shape이 (4,)가 되어 X shape (4,3)과 브로드캐스팅 시 행이 아닌 열 방향으로 빼진다",
+      "keepdim=False이면 에러가 발생한다",
+      "keepdim은 성능 최적화를 위한 것이다"
+    ],
+    "answer": 1,
+    "explanation": "keepdim=False이면 mean shape은 (4,)가 됩니다. (4,3) - (4,)를 브로드캐스팅하면 (4,)가 (1,4)로 해석되어 열 방향으로 빼지는 잘못된 연산이 됩니다. keepdim=True로 (4,1)을 유지하면 (4,3)-(4,1)→각 행에서 해당 행 평균을 빼는 올바른 연산이 됩니다."
+  },
+  {
+    "id": "q9",
+    "question": "torch.expand()와 torch.repeat()의 차이는?",
+    "options": [
+      "expand는 실제 메모리 복사 없이 view만 변경, repeat는 실제 데이터를 복사하여 새 텐서 생성",
+      "repeat가 메모리 효율적이다",
+      "expand는 모든 차원을 늘릴 수 있고, repeat는 크기 1인 차원만 늘릴 수 있다",
+      "두 함수는 동일하다"
+    ],
+    "answer": 0,
+    "explanation": "expand()는 stride=0 트릭으로 실제 복사 없이 가상 확장합니다. 크기 1인 차원만 확장 가능하며 메모리 효율적입니다. repeat()는 실제 데이터를 반복 복사하여 새 텐서를 생성합니다. 읽기 전용 확장은 expand(), 실제 복사본이 필요하면 repeat()를 사용합니다."
+  },
+  {
+    "id": "q10",
+    "question": "다음 코드의 결과로 올바른 것은?\n\n```python\nimport torch\na = torch.tensor([[1], [2], [3]])  # shape (3, 1)\nb = torch.tensor([10, 20, 30, 40])  # shape (4,)\nresult = a + b\nprint(result.shape)\n```",
+    "options": [
+      "에러 발생",
+      "torch.Size([3, 4])",
+      "torch.Size([4, 3])",
+      "torch.Size([12])"
+    ],
+    "answer": 1,
+    "explanation": "a shape (3,1), b shape (4,)→(1,4). 브로드캐스팅: (3,1) + (1,4) → (3,4). a의 열이 4번 확장되고, b의 행이 3번 확장되어 모든 조합의 합이 계산됩니다."
+  }
+]

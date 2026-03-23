@@ -1,0 +1,228 @@
+---
+title: "메모리 레이아웃"
+description: "contiguous와 non-contiguous 메모리, stride 개념, storage와 텐서의 관계를 시각적으로 이해합니다."
+sidebar:
+  order: 4
+learning_objectives:
+  - "contiguous와 non-contiguous 메모리의 차이를 설명할 수 있다"
+  - "stride가 무엇인지, 어떻게 계산되는지 이해한다"
+  - ".is_contiguous()와 .contiguous()를 적절히 사용할 수 있다"
+  - "메모리 효율적인 텐서 활용 팁을 적용할 수 있다"
+estimated_minutes: 16
+references:
+  - title: PyTorch 공식 문서 - Tensor Views
+    url: https://pytorch.org/docs/stable/tensor_view.html
+  - title: PyTorch 공식 문서 - torch.Tensor.stride
+    url: https://pytorch.org/docs/stable/generated/torch.Tensor.stride.html
+  - title: PyTorch 공식 문서 - torch.Tensor.contiguous
+    url: https://pytorch.org/docs/stable/generated/torch.Tensor.contiguous.html
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Quiz from '../../../components/learning/Quiz.tsx';
+
+## 메모리에서 텐서가 저장되는 방식
+
+텐서는 2차원 표처럼 보이지만, 컴퓨터 메모리는 **1차원 선형 배열** 입니다. PyTorch는 다차원 텐서를 1차원 메모리에 매핑하기 위해 **stride(보폭)** 를 사용합니다.
+
+```
+2D 텐서 (2행 3열):
+┌─────┬─────┬─────┐
+│  1  │  2  │  3  │  ← 행 0
+├─────┼─────┼─────┤
+│  4  │  5  │  6  │  ← 행 1
+└─────┴─────┴─────┘
+
+메모리 상의 실제 배치 (행 우선, Row-major):
+[ 1, 2, 3, 4, 5, 6 ]
+  ↑           ↑
+  인덱스 0     인덱스 3
+```
+
+## Stride 개념
+
+**stride** 는 특정 차원에서 다음 원소로 이동하기 위해 메모리상에서 몇 칸 건너뛰어야 하는지를 나타냅니다.
+
+```python
+import torch
+
+x = torch.tensor([[1, 2, 3],
+                  [4, 5, 6]])
+
+print(x.stride())  # (3, 1)
+# 행 방향(dim=0): 다음 행으로 가려면 3칸 이동
+# 열 방향(dim=1): 다음 열로 가려면 1칸 이동
+```
+
+```
+메모리:  [ 1,  2,  3,  4,  5,  6 ]
+인덱스:    0   1   2   3   4   5
+
+tensor[0, 0] → 메모리[0]         (1)
+tensor[0, 1] → 메모리[0+1] = [1] (2)  ← 열 stride = 1
+tensor[1, 0] → 메모리[0+3] = [3] (4)  ← 행 stride = 3
+tensor[1, 2] → 메모리[1*3+2] = [5] (6)
+```
+
+임의 원소의 메모리 오프셋 계산: `offset = Σ (인덱스[i] × stride[i])`
+
+## Contiguous vs Non-Contiguous
+
+### Contiguous 텐서
+
+원소들이 메모리상에서 연속적으로 배치된 텐서입니다.
+
+```python
+import torch
+
+x = torch.randn(3, 4)
+print(x.is_contiguous())  # True
+print(x.stride())         # (4, 1)
+```
+
+### Non-Contiguous 텐서
+
+전치(transpose)나 슬라이싱 후에는 메모리가 불연속적이 될 수 있습니다.
+
+```python
+import torch
+
+x = torch.randn(3, 4)
+x_t = x.t()  # 전치 (뷰 반환, 복사 없음)
+
+print(x.is_contiguous())    # True
+print(x_t.is_contiguous())  # False
+
+print(x.stride())    # (4, 1)
+print(x_t.stride())  # (1, 4)  ← stride만 바뀜, 메모리는 그대로
+```
+
+```
+원본 x (3×4):            x.t() (4×3):
+stride = (4, 1)          stride = (1, 4)
+
+메모리: [a, b, c, d, e, f, g, h, i, j, k, l]
+         ↑  ↑  ↑  ↑
+x[0,:]= a  b  c  d     (연속)
+x_t[:,0]= a  e  i  ...  (4칸 간격, 불연속)
+```
+
+<Aside type="note">
+전치(`t()`)나 `permute()` 는 데이터를 복사하지 않고 stride만 바꾼 **뷰(view)** 를 반환합니다. 이 덕분에 메모리를 절약하지만, 결과 텐서는 non-contiguous 상태가 됩니다.
+</Aside>
+
+## Storage와 텐서의 관계
+
+여러 텐서가 같은 **storage(저장소)** 를 공유할 수 있습니다. 뷰(view)는 원본 텐서와 동일한 storage를 가리킵니다.
+
+```python
+import torch
+
+x = torch.randn(3, 4)
+y = x.t()       # 전치 뷰
+z = x[0:2, :]   # 슬라이싱 뷰
+
+# storage 주소 비교 (같은 메모리를 공유)
+print(x.storage().data_ptr() == y.storage().data_ptr())  # True
+print(x.storage().data_ptr() == z.storage().data_ptr())  # True
+
+# storage 내 시작 위치 (offset)
+print(x.storage_offset())  # 0
+print(z.storage_offset())  # 0 (같은 시작점)
+```
+
+## .is_contiguous()와 .contiguous()
+
+### is_contiguous() 확인
+
+```python
+import torch
+
+x = torch.randn(4, 4)
+print(x.is_contiguous())          # True
+
+x_slice = x[::2, :]              # 2행씩 건너뜀
+print(x_slice.is_contiguous())   # False
+
+x_permuted = x.permute(1, 0)
+print(x_permuted.is_contiguous()) # False
+```
+
+### .contiguous() 로 변환
+
+non-contiguous 텐서를 **새로운 연속 메모리** 에 복사합니다.
+
+```python
+import torch
+
+x = torch.randn(4, 4)
+x_t = x.t()  # non-contiguous
+
+# contiguous() 호출 시 새 메모리에 복사
+x_cont = x_t.contiguous()
+print(x_cont.is_contiguous())  # True
+
+# 이미 contiguous면 복사하지 않고 자신을 반환
+x_same = x.contiguous()
+print(x_same.data_ptr() == x.data_ptr())  # True (같은 메모리)
+```
+
+### 언제 contiguous()가 필요한가?
+
+일부 연산은 contiguous 텐서만 허용합니다.
+
+```python
+import torch
+
+x = torch.randn(4, 4)
+x_t = x.t()  # non-contiguous
+
+# view()는 contiguous 텐서에서만 동작
+# x_t.view(16)  # RuntimeError!
+
+# 방법 1: contiguous() 후 view()
+x_t.contiguous().view(16)
+
+# 방법 2: reshape() 사용 (내부적으로 자동 처리)
+x_t.reshape(16)  # 필요 시 자동으로 복사
+```
+
+## 메모리 효율적 텐서 활용 팁
+
+| 상황 | 권장 방법 | 이유 |
+|---|---|---|
+| 형태만 바꿀 때 | `reshape()` 우선 | 가능하면 복사 없이 뷰 반환 |
+| 연속성 보장 필요 | `.contiguous().view()` | 명시적 제어 |
+| 전치 후 연산 | `.contiguous()` 후 연산 | 일부 커널 최적화 필요 |
+| 메모리 절약 | 슬라이싱/전치 뷰 유지 | 복사 비용 없음 |
+| 데이터 독립 필요 | `.clone()` | 원본과 완전히 분리 |
+
+```python
+import torch
+
+# 메모리 사용량 비교
+x = torch.randn(1000, 1000)
+
+# 뷰: 추가 메모리 없음
+x_view = x.t()
+print(x_view.storage().data_ptr() == x.storage().data_ptr())  # True
+
+# contiguous(): 새 메모리 할당 (~4MB)
+x_cont = x.t().contiguous()
+print(x_cont.storage().data_ptr() == x.storage().data_ptr())  # False
+
+# 성능 팁: reshape가 view보다 안전
+x_reshaped = x.reshape(-1)  # 불연속이어도 동작
+```
+
+<Aside type="tip">
+`reshape()` 는 가능하면 뷰를 반환하고, 불가능하면 자동으로 복사합니다. 반면 `view()` 는 반드시 contiguous 텐서에서만 동작합니다. 연속성이 불확실할 때는 `reshape()` 를 사용하는 것이 안전합니다.
+</Aside>
+
+:::tip[관련 학습]
+`view()`와 `reshape()`의 차이, 그리고 contiguous 요건이 실제로 어떤 상황에서 문제가 되는지는 [reshape와 view](/learn-pytorch-tensor/06-reshaping-and-manipulation/01-reshape-and-view/)에서 자세히 다룹니다.
+:::
+
+---
+
+<Quiz client:load section="03-attributes-and-dtypes" />
