@@ -23,15 +23,22 @@ import { Aside } from '@astrojs/starlight/components';
 
 수식으로 표현하면:
 
-```
-L = f(w)   (L: 손실, w: 파라미터)
-w ← w - lr × ∂L/∂w   (경사하강법)
-```
+$$
+\mathcal{L} = f(\mathbf{w})
+$$
+
+여기서 $\mathcal{L}$ 은 손실(loss), $\mathbf{w}$ 는 모델 파라미터입니다. 경사하강법(Gradient Descent)으로 파라미터를 업데이트합니다:
+
+$$
+\mathbf{w} \leftarrow \mathbf{w} - \eta \cdot \frac{\partial \mathcal{L}}{\partial \mathbf{w}}
+$$
+
+여기서 $\eta$ 는 학습률(learning rate)입니다.
 
 파라미터가 수백만 개인 신경망에서 이 미분을 손으로 계산하는 것은 불가능합니다. PyTorch의 **Autograd** 는 연산 과정을 자동으로 기록하고, 역전파(backpropagation) 알고리즘을 통해 모든 그래디언트를 자동으로 계산합니다.
 
 <Aside type="note" title="연쇄 법칙(Chain Rule)">
-자동 미분의 수학적 기반은 미적분의 연쇄 법칙입니다. `y = f(g(x))` 일 때, `dy/dx = (dy/dg) × (dg/dx)`. Autograd는 이 계산을 계산 그래프를 통해 자동화합니다.
+자동 미분의 수학적 기반은 미적분의 연쇄 법칙입니다. $y = f(g(x))$ 일 때, $\frac{dy}{dx} = \frac{dy}{dg} \cdot \frac{dg}{dx}$. Autograd는 이 계산을 계산 그래프를 통해 자동화합니다.
 </Aside>
 
 ---

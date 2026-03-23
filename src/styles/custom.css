@@ -1,3 +1,5 @@
+@import 'katex/dist/katex.min.css';
+
 /* 한국어 타이포그래피 최적화 */
 :root {
   --sl-font: 'Pretendard Variable', 'Pretendard', -apple-system,
