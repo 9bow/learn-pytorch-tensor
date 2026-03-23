@@ -16,6 +16,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import AutogradVisualizer from '../../../components/learning/AutogradVisualizer.tsx';
 
 ## 그래디언트 누적 문제
 
@@ -97,6 +98,27 @@ for epoch in range(3):
 ---
 
 ## torch.no_grad() — 추적 비활성화
+
+<AutogradVisualizer
+  client:load
+  title="loss = a²b + b³ 계산 그래프 (a=2, b=3)"
+  width={300}
+  height={260}
+  nodes={[
+    { id: 'a', label: 'a', x: 10, y: 10, value: '2.0', grad: '12.0' },
+    { id: 'b', label: 'b', x: 190, y: 10, value: '3.0', grad: '31.0' },
+    { id: 'a2b', label: 'a²b', x: 10, y: 100, value: '12.0', grad: '1.0' },
+    { id: 'b3', label: 'b³', x: 190, y: 100, value: '27.0', grad: '1.0' },
+    { id: 'loss', label: 'loss', x: 100, y: 200, value: '39.0', grad: '1.0' },
+  ]}
+  edges={[
+    { from: 'a', to: 'a2b' },
+    { from: 'b', to: 'a2b' },
+    { from: 'b', to: 'b3' },
+    { from: 'a2b', to: 'loss' },
+    { from: 'b3', to: 'loss' },
+  ]}
+/>
 
 추론(inference) 또는 검증(validation) 단계에서는 그래디언트 계산이 필요 없습니다. `torch.no_grad()` 컨텍스트 안에서는 연산이 추적되지 않아 메모리와 속도를 절약합니다.
 

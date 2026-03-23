@@ -16,6 +16,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import AutogradVisualizer from '../../../components/learning/AutogradVisualizer.tsx';
 
 ## 자동 미분이란?
 
@@ -94,6 +95,27 @@ x = 3.0 (requires_grad=True)
          ▼
       loss = z   (스칼라 출력)
 ```
+
+<AutogradVisualizer
+  client:load
+  title="y = x² + 2x 계산 그래프 (x = 3.0)"
+  width={300}
+  height={340}
+  nodes={[
+    { id: 'x', label: 'x', x: 100, y: 10, value: '3.0', grad: '8.0' },
+    { id: 'x2', label: 'x²', x: 30, y: 100, value: '9.0', grad: '1.0' },
+    { id: '2x', label: '2x', x: 170, y: 100, value: '6.0', grad: '1.0' },
+    { id: 'z', label: 'x²+2x', x: 100, y: 190, value: '15.0', grad: '1.0' },
+    { id: 'loss', label: 'loss', x: 100, y: 280, value: '15.0', grad: '1.0' },
+  ]}
+  edges={[
+    { from: 'x', to: 'x2' },
+    { from: 'x', to: '2x' },
+    { from: 'x2', to: 'z' },
+    { from: '2x', to: 'z' },
+    { from: 'z', to: 'loss' },
+  ]}
+/>
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)

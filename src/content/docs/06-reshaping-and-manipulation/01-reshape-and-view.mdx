@@ -17,6 +17,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import ReshapeVisualizer from '../../../components/learning/ReshapeVisualizer.tsx';
 
 ## 형태 변환의 기초
 
@@ -33,6 +34,10 @@ print(t.reshape(2, 6).shape)    # torch.Size([2, 6])
 print(t.reshape(2, 2, 3).shape) # torch.Size([2, 2, 3])
 print(t.reshape(1, 12).shape)   # torch.Size([1, 12])
 ```
+
+<ReshapeVisualizer client:load data={[0,1,2,3,4,5,6,7,8,9,10,11]} fromShape={[12]} toShape={[3, 4]} title="arange(12) → reshape(3, 4)" />
+
+<ReshapeVisualizer client:load data={[0,1,2,3,4,5,6,7,8,9,10,11]} fromShape={[3, 4]} toShape={[2, 6]} title="reshape(3, 4) → reshape(2, 6)" />
 
 ## view() — 메모리 공유, contiguous 필수
 

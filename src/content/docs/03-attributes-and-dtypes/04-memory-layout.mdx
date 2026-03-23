@@ -219,6 +219,39 @@ x_reshaped = x.reshape(-1)  # 불연속이어도 동작
 `reshape()` 는 가능하면 뷰를 반환하고, 불가능하면 자동으로 복사합니다. 반면 `view()` 는 반드시 contiguous 텐서에서만 동작합니다. 연속성이 불확실할 때는 `reshape()` 를 사용하는 것이 안전합니다.
 </Aside>
 
+## view vs clone의 is_contiguous() 비교
+
+| 연산 | is_contiguous() | 메모리 공유 | 설명 |
+|------|----------------|-----------|------|
+| `t = torch.randn(3, 4)` | True | — | 원본 |
+| `t.view(4, 3)` | True | 공유 | view는 contiguous 유지 |
+| `t.T` (transpose) | False | 공유 | stride만 변경, 메모리 불연속 |
+| `t.T.contiguous()` | True | **별도** | 새 메모리에 복사 |
+| `t.T.clone()` | True | **별도** | clone은 항상 복사 |
+| `t.reshape(4, 3)` | True | 상황에 따라 | 가능하면 view, 아니면 복사 |
+
+## channels_last 메모리 형식 (GPU)
+
+GPU에서 이미지 텐서를 처리할 때, 기본 NCHW 형식 대신 **channels_last** 메모리 형식을 사용하면 일부 연산에서 성능이 향상됩니다.
+
+```python
+import torch
+
+# 기본 메모리 형식 (contiguous, NCHW)
+t = torch.randn(1, 3, 224, 224)
+print(t.stride())  # (150528, 50176, 224, 1)
+
+# channels_last 메모리 형식 (NHWC 순서로 저장)
+t_cl = t.to(memory_format=torch.channels_last)
+print(t_cl.stride())  # (150528, 1, 672, 3)
+print(t_cl.is_contiguous())                              # False
+print(t_cl.is_contiguous(memory_format=torch.channels_last))  # True
+```
+
+<Aside type="note" title="channels_last는 GPU 최적화용">
+channels_last는 주로 **GPU에서 CNN 연산을 최적화**할 때 사용합니다. CPU에서는 일반적으로 성능 차이가 미미합니다. `model.to(memory_format=torch.channels_last)`로 모델과 입력 모두에 적용해야 효과가 있습니다.
+</Aside>
+
 :::tip[관련 학습]
 `view()`와 `reshape()`의 차이, 그리고 contiguous 요건이 실제로 어떤 상황에서 문제가 되는지는 [reshape와 view](/learn-pytorch-tensor/06-reshaping-and-manipulation/01-reshape-and-view/)에서 자세히 다룹니다.
 :::

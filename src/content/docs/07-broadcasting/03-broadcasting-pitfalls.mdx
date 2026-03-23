@@ -16,6 +16,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import BroadcastVisualizer from '../../../components/learning/BroadcastVisualizer.tsx';
 
 ## 함정 1 — 조용한 shape 불일치
 
@@ -44,6 +45,8 @@ print(result2.shape)       # torch.Size([4, 4]) ← 의도한 (4,)이 아님!
 <Aside type="caution" title="조용한 브로드캐스팅이 위험한 이유">
 `(4, 1)` 과 `(4,)` 의 연산은 오류 없이 `(4, 4)` 를 반환합니다. 이후 연산에서 shape 불일치 오류가 터지면 원인을 찾기 매우 어렵습니다.
 </Aside>
+
+<BroadcastVisualizer client:load shapeA={[3, 4]} shapeB={[3, 5]} title="비호환 shape: (3, 4) + (3, 5)" />
 
 ---
 

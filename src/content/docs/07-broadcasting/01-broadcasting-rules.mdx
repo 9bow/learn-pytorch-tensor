@@ -16,6 +16,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import BroadcastVisualizer from '../../../components/learning/BroadcastVisualizer.tsx';
 
 ## 브로드캐스팅이란?
 
@@ -110,6 +111,8 @@ print(result)
 
 B의 `[10, 20, 30]`이 4번 반복되어 각 행에 더해진 것을 확인할 수 있습니다.
 
+<BroadcastVisualizer client:load shapeA={[4, 3]} shapeB={[3]} title="(4, 3) + (3,) 브로드캐스팅 시각화" />
+
 ---
 
 ## 더 복잡한 예시 — (3, 1)과 (1, 4)
@@ -138,6 +141,8 @@ print(result)
 ```
 
 이것이 바로 **외적(outer product)** 패턴입니다.
+
+<BroadcastVisualizer client:load shapeA={[3, 1]} shapeB={[1, 4]} title="(3, 1) + (1, 4) 브로드캐스팅 시각화" />
 
 ---
 

@@ -17,6 +17,7 @@ references:
 ---
 
 import { Aside, Badge } from '@astrojs/starlight/components';
+import OperationVisualizer from '../../../components/learning/OperationVisualizer.tsx';
 
 ## 사칙연산 기초
 
@@ -136,6 +137,8 @@ print(a @ b)
 # tensor([[ 70, 100],
 #         [150, 220]])
 ```
+
+<OperationVisualizer client:load type="elementwise" a={[[1, 2], [3, 4]]} b={[[10, 20], [30, 40]]} op="*" title="원소별 곱셈 (a * b) — 결과 셀에 마우스를 올려보세요" />
 
 원소별 연산이 유용한 이유는 **벡터화(vectorization)** 때문입니다. Python for 루프보다 수십~수백 배 빠르게 동작합니다.
 

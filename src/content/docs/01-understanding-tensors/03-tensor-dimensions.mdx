@@ -16,6 +16,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import TensorVisualizer from '../../../components/learning/TensorVisualizer.tsx';
 
 ## 차원, 랭크, 축 — 같은 개념의 다른 이름
 
@@ -86,6 +87,15 @@ print(t.sum(dim=1))   # tensor([ 6., 15.])
 ---
 
 ## 차원별 시각적 구조
+
+각 차원의 텐서가 실제로 어떤 구조인지 직접 확인해보세요.
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', margin: '1rem 0' }}>
+  <TensorVisualizer client:load data={[5]} title="0D 스칼라 — shape: ()" />
+  <TensorVisualizer client:load data={[1, 2, 3, 4, 5]} title="1D 벡터 — shape: (5,)" />
+  <TensorVisualizer client:load data={[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]} title="2D 행렬 — shape: (4, 3)" />
+  <TensorVisualizer client:load data={[[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]], [[13, 14, 15, 16], [17, 18, 19, 20], [21, 22, 23, 24]]]} title="3D 텐서 — shape: (2, 3, 4)" />
+</div>
 
 ```
 0D (스칼라):    [●]                         shape: ()

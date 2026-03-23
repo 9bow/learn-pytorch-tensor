@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import TensorGrid from './TensorGrid';
 
 interface TensorVisualizerProps {
   data: number[] | number[][] | number[][][];
@@ -42,31 +43,12 @@ export default function TensorVisualizer({
   const rows = flatten2D(data);
   const ndim = shape.length;
 
-  let flatIndex = 0;
-
   return (
     <div style={{ margin: '1rem 0' }}>
       {title && (
         <div style={{ fontWeight: 600, marginBottom: '0.5rem' }}>{title}</div>
       )}
-      <div className="tensor-grid" style={{ gridTemplateColumns: `repeat(${rows[0]?.length || 1}, 1fr)` }}>
-        {rows.map((row, ri) =>
-          row.map((val, ci) => {
-            const idx = flatIndex++;
-            const isHighlighted = highlight.includes(idx);
-            return (
-              <div
-                key={`${ri}-${ci}`}
-                className={`tensor-cell${isHighlighted ? ' tensor-cell--highlight' : ''}`}
-              >
-                {typeof val === 'number' && !Number.isInteger(val)
-                  ? val.toFixed(2)
-                  : val}
-              </div>
-            );
-          })
-        )}
-      </div>
+      <TensorGrid data={rows} highlight={highlight} />
       <button
         onClick={() => setShowInfo(!showInfo)}
         style={{

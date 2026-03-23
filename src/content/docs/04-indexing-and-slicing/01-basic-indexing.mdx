@@ -17,6 +17,7 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import TensorVisualizer from '../../../components/learning/TensorVisualizer.tsx';
 
 ## 인덱싱이란?
 
@@ -68,7 +69,13 @@ print(v[-5])  # tensor(10)  ← 첫 번째 (v[0]과 동일)
 
 ## 2D 텐서 인덱싱
 
-2D 텐서에서 `tensor[row, col]` 형식으로 특정 원소에 접근합니다.
+2D 텐서에서 `tensor[row, col]` 형식으로 특정 원소에 접근합니다. 아래 시각화에서 하이라이트된 원소가 각 인덱싱 결과입니다.
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', margin: '1rem 0' }}>
+  <TensorVisualizer client:load data={[[1, 2, 3], [4, 5, 6], [7, 8, 9]]} title="m[1, 2] = 6" highlight={[5]} />
+  <TensorVisualizer client:load data={[[1, 2, 3], [4, 5, 6], [7, 8, 9]]} title="m[0] = 첫 번째 행" highlight={[0, 1, 2]} />
+  <TensorVisualizer client:load data={[[1, 2, 3], [4, 5, 6], [7, 8, 9]]} title="m[:, 1] = 두 번째 열" highlight={[1, 4, 7]} />
+</div>
 
 ```python
 import torch

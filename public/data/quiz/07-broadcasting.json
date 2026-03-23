@@ -118,5 +118,29 @@
     ],
     "answer": 1,
     "explanation": "a shape (3,1), b shape (4,)→(1,4). 브로드캐스팅: (3,1) + (1,4) → (3,4). a의 열이 4번 확장되고, b의 행이 3번 확장되어 모든 조합의 합이 계산됩니다."
+  },
+  {
+    "id": "q11",
+    "question": "다음 3D 텐서 브로드캐스팅의 결과 shape은?\n\n```python\nimport torch\na = torch.zeros(2, 3, 1)\nb = torch.zeros(1, 1, 4)\nresult = a + b\nprint(result.shape)\n```",
+    "options": [
+      "torch.Size([2, 3, 4])",
+      "torch.Size([2, 1, 4])",
+      "에러 발생",
+      "torch.Size([1, 3, 4])"
+    ],
+    "answer": 0,
+    "explanation": "오른쪽부터 차원별 비교: 1 vs 4→4(한쪽이 1), 3 vs 1→3(한쪽이 1), 2 vs 1→2(한쪽이 1). 모든 차원이 호환되므로 결과 shape은 (2, 3, 4)입니다. 3D 브로드캐스팅은 배치 연산에서 자주 사용됩니다."
+  },
+  {
+    "id": "q12",
+    "question": "다음 코드에서 의도치 않은 브로드캐스팅이 발생하는 이유는?\n\n```python\nimport torch\nmatrix = torch.ones(4, 1)\nbias = torch.ones(4)\nresult = matrix + bias\nprint(result.shape)  # torch.Size([4, 4]) ← 의도한 (4,)이 아님!\n```",
+    "options": [
+      "matrix가 자동으로 squeeze되기 때문",
+      "(4, 1) + (4,)에서 bias가 (1, 4)로 해석되어 (4, 4)로 브로드캐스팅되기 때문",
+      "PyTorch의 버그 때문",
+      "bias가 자동으로 (4, 1)로 변환되기 때문"
+    ],
+    "answer": 1,
+    "explanation": "bias shape (4,)는 브로드캐스팅 시 (1, 4)로 해석됩니다. (4, 1) + (1, 4)는 양쪽 모두 크기 1인 차원이 확장되어 (4, 4)가 됩니다. 이것이 '조용한 브로드캐스팅' 함정입니다. 의도한 연산이 행별 덧셈이라면 matrix.squeeze()로 (4,)로 만든 후 더해야 합니다."
   }
 ]
