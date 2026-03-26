@@ -30,6 +30,13 @@ export default defineConfig({
         { label: '07. 브로드캐스팅', autogenerate: { directory: '07-broadcasting' } },
         { label: '08. Autograd와 GPU', autogenerate: { directory: '08-autograd-and-gpu' } },
       ],
+      social: [
+        {
+          icon: 'github',
+          label: 'GitHub',
+          href: 'https://github.com/9bow/learn-pytorch-tensor',
+        },
+      ],
       customCss: ['./src/styles/custom.css'],
     }),
     react(),
