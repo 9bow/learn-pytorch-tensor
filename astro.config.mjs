@@ -15,6 +15,16 @@ export default defineConfig({
   base: '/learn-pytorch-tensor',
   integrations: [
     starlight({
+      head: [
+        {
+          tag: 'script',
+          attrs: { async: true, src: 'https://www.googletagmanager.com/gtag/js?id=G-X19JLB6X29' },
+        },
+        {
+          tag: 'script',
+          content: `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());\ngtag('config', 'G-X19JLB6X29');`,
+        },
+      ],
       title: 'PyTorch Tensor 완전 정복',
       defaultLocale: 'root',
       locales: {
