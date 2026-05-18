@@ -69,14 +69,15 @@ out = model(x)
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.cuda.amp import autocast, GradScaler
+from torch.amp import autocast, GradScaler
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 model = SimpleClassifier(784, 256, 10).to(device)
 optimizer = optim.Adam(model.parameters(), lr=1e-3)
 criterion = nn.CrossEntropyLoss()
-scaler = GradScaler()   # 혼합 정밀도용
+use_amp = device.type == 'cuda'
+scaler = GradScaler("cuda", enabled=use_amp)   # 혼합 정밀도용
 
 # 더미 데이터 (실제로는 DataLoader 사용)
 def get_batch(batch_size=64):
@@ -97,7 +98,7 @@ for epoch in range(3):
     y = y.to(device)   # (64,)    — 레이블도 같은 디바이스
 
     # 스텝 3: 순전파 (혼합 정밀도)
-    with autocast():
+    with autocast(device_type=device.type, enabled=use_amp):
         logits = model(x)           # (64, 10) — 각 클래스 점수
         loss = criterion(logits, y)  # 스칼라 — 교차 엔트로피 손실
 

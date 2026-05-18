@@ -10,7 +10,7 @@ learning_objectives:
   - torch.compile()과 체크포인팅의 기본 사용법을 안다
 estimated_minutes: 22
 references:
-  - title: PyTorch 공식 문서 - torch.cuda.amp
+  - title: PyTorch 공식 문서 - Automatic Mixed Precision
     url: https://pytorch.org/docs/stable/amp.html
   - title: PyTorch torch.compile
     url: https://pytorch.org/docs/stable/generated/torch.compile.html
@@ -121,7 +121,7 @@ print(total_loss.item())         # 마지막에 한 번만 CPU 동기화
 
 ---
 
-## 혼합 정밀도 학습 (torch.cuda.amp)
+## 혼합 정밀도 학습 (torch.amp)
 
 기본 float32 대신 float16을 일부 연산에 활용하여 **속도 향상 + 메모리 절감** 을 동시에 얻습니다.
 
@@ -134,11 +134,11 @@ float16: 16비트 — 낮은 정밀도, 절반 메모리, GPU에서 2~3배 빠�
 ```python
 import torch
 import torch.nn as nn
-from torch.cuda.amp import autocast, GradScaler
+from torch.amp import autocast, GradScaler
 
 model = nn.Linear(1024, 1024).cuda()
 optimizer = torch.optim.Adam(model.parameters())
-scaler = GradScaler()   # float16의 언더플로우 방지를 위한 스케일러
+scaler = GradScaler("cuda")   # float16의 언더플로우 방지를 위한 스케일러
 
 x = torch.randn(256, 1024, device='cuda')
 y = torch.randn(256, 1024, device='cuda')
@@ -147,7 +147,7 @@ for step in range(5):
     optimizer.zero_grad()
 
     # autocast 블록 내에서 float16 연산 자동 적용
-    with autocast():
+    with autocast("cuda", dtype=torch.float16):
         pred = model(x)
         loss = nn.MSELoss()(pred, y)
 
@@ -171,7 +171,7 @@ for step in range(5):
 <Aside type="tip" title="bfloat16">
 최신 GPU(A100, H100)와 Apple Silicon에서는 `bfloat16` 을 사용할 수 있습니다. float16보다 수치 안정성이 높아 `GradScaler` 없이도 사용 가능합니다.
 ```python
-with autocast(dtype=torch.bfloat16):
+with autocast("cuda", dtype=torch.bfloat16):
     ...
 ```
 </Aside>

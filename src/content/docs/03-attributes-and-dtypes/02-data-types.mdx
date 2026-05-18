@@ -160,18 +160,18 @@ print(f"bfloat16: {mb(t_bf16):.2f} MB")  # bfloat16: 1.91 MB
 
 ```python
 import torch
-from torch.cuda.amp import autocast, GradScaler
+from torch.amp import autocast, GradScaler
 
 model = MyModel().cuda()
 optimizer = torch.optim.Adam(model.parameters())
-scaler = GradScaler()  # float16의 언더플로우 방지
+scaler = GradScaler("cuda")  # float16의 언더플로우 방지
 
 for inputs, labels in dataloader:
     inputs, labels = inputs.cuda(), labels.cuda()
     optimizer.zero_grad()
 
     # autocast 블록 내에서 float16으로 자동 변환
-    with autocast():
+    with autocast("cuda", dtype=torch.float16):
         outputs = model(inputs)
         loss = criterion(outputs, labels)
 
@@ -180,6 +180,10 @@ for inputs, labels in dataloader:
     scaler.step(optimizer)
     scaler.update()
 ```
+
+<Aside type="note">
+PyTorch의 최신 AMP 문서는 `torch.cuda.amp.autocast`와 `torch.cuda.amp.GradScaler` 대신 통합 네임스페이스인 `torch.amp.autocast("cuda", ...)`와 `torch.amp.GradScaler("cuda")` 사용을 권장합니다. 예전 예제를 볼 때는 네임스페이스 차이를 먼저 확인하세요.
+</Aside>
 
 ### float16 vs bfloat16 비교
 

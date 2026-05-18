@@ -7,6 +7,13 @@
     'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   --sl-font-mono: 'JetBrains Mono', 'Fira Code', monospace;
   --tensor-cell-size: 3rem;
+  --sl-content-width: 60rem;
+}
+
+@media (min-width: 100rem) {
+  :root {
+    --sl-content-width: 72rem;
+  }
 }
 
 /* 반응형 테이블 */
