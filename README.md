@@ -11,8 +11,8 @@ PyTorch 텐서의 개념부터 생성, dtype, device, 인덱싱, 연산, 변환,
 ## 구성
 
 - 8개 섹션
-- 39개 MDX 챕터
-- 8개 섹션별 퀴즈
+- 38개 학습 챕터 + 홈 문서 1개
+- 8개 섹션별 퀴즈 JSON 데이터
 - 인터랙티브 텐서 시각화 컴포넌트 포함
 - Astro 6 + Starlight + React 기반
 - 수식 렌더링을 위한 KaTeX 설정 포함
@@ -36,6 +36,20 @@ pnpm dev
 pnpm build
 pnpm preview
 ```
+
+## 검증
+
+변경 후에는 다음 명령으로 Starlight 콘텐츠, MDX, React 컴포넌트, KaTeX 수식 렌더링, 정적 자산 경로를 확인합니다.
+
+```bash
+pnpm build
+```
+
+## 콘텐츠 품질 기준
+
+- 텐서 shape, dtype, device 설명은 실행 가능한 PyTorch 예제와 함께 검토합니다.
+- broadcasting, view/reshape, autograd처럼 오류가 잦은 주제는 실패 사례와 진단 기준을 함께 둡니다.
+- 시각화 컴포넌트는 본문 설명을 보조하는 용도로 유지하고, 텍스트만으로도 핵심 개념이 이해되도록 작성합니다.
 
 ## 주요 경로
 
