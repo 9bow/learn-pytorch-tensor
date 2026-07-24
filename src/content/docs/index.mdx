@@ -11,33 +11,17 @@ hero:
       variant: primary
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
 ## 커리큘럼 개요
 
 <CardGrid>
-  <Card title="01. 텐서의 이해 (40분)" icon="open-book">
-    텐서란 무엇인지, 스칼라부터 다차원 배열까지의 개념을 시각적으로 이해합니다.
-  </Card>
-  <Card title="02. 텐서 생성 (50분)" icon="rocket">
-    다양한 텐서 생성 방법을 익히고, 상황에 맞는 최적의 생성 함수를 선택합니다.
-  </Card>
-  <Card title="03. 텐서 속성과 데이터 타입 (40분)" icon="setting">
-    shape, dtype, device 등 텐서의 핵심 속성과 메모리 레이아웃을 파악합니다.
-  </Card>
-  <Card title="04. 인덱싱과 슬라이싱 (50분)" icon="puzzle">
-    기본 인덱싱부터 고급 마스킹, gather/scatter까지 데이터 접근법을 마스터합니다.
-  </Card>
-  <Card title="05. 텐서 연산 (60분)" icon="sun">
-    산술, 비교, 집계, 선형대수 연산을 체계적으로 학습합니다.
-  </Card>
-  <Card title="06. 텐서 변환과 조작 (50분)" icon="pencil">
-    reshape, view, transpose 등 텐서의 형태를 자유자재로 변환합니다.
-  </Card>
-  <Card title="07. 브로드캐스팅 (40분)" icon="star">
-    브로드캐스팅 규칙을 시각적으로 이해하고 실전 패턴을 익힙니다.
-  </Card>
-  <Card title="08. Autograd와 GPU (50분)" icon="laptop">
-    자동 미분의 원리와 GPU 가속을 활용한 실전 딥러닝 패턴을 학습합니다.
-  </Card>
+  <LinkCard title="01. 텐서의 이해 (40분)" href="/learn-pytorch-tensor/01-understanding-tensors/01-what-is-tensor/" description="텐서란 무엇인지, 스칼라부터 다차원 배열까지의 개념을 시각적으로 이해합니다." />
+  <LinkCard title="02. 텐서 생성 (50분)" href="/learn-pytorch-tensor/02-creating-tensors/01-basic-creation/" description="다양한 텐서 생성 방법을 익히고, 상황에 맞는 생성 함수를 선택합니다." />
+  <LinkCard title="03. 텐서 속성과 데이터 타입 (40분)" href="/learn-pytorch-tensor/03-attributes-and-dtypes/01-shape-and-size/" description="shape, dtype, device 등 핵심 속성과 메모리 레이아웃을 파악합니다." />
+  <LinkCard title="04. 인덱싱과 슬라이싱 (50분)" href="/learn-pytorch-tensor/04-indexing-and-slicing/01-basic-indexing/" description="기본 인덱싱부터 고급 마스킹과 gather/scatter까지 익힙니다." />
+  <LinkCard title="05. 텐서 연산 (60분)" href="/learn-pytorch-tensor/05-tensor-operations/01-arithmetic-ops/" description="산술, 비교, 집계, 선형대수 연산을 체계적으로 학습합니다." />
+  <LinkCard title="06. 텐서 변환과 조작 (50분)" href="/learn-pytorch-tensor/06-reshaping-and-manipulation/01-reshape-and-view/" description="reshape, view, transpose 등 텐서 형태 변환을 익힙니다." />
+  <LinkCard title="07. 브로드캐스팅 (40분)" href="/learn-pytorch-tensor/07-broadcasting/01-broadcasting-rules/" description="브로드캐스팅 규칙을 시각적으로 이해하고 실전 패턴을 익힙니다." />
+  <LinkCard title="08. Autograd와 GPU (50분)" href="/learn-pytorch-tensor/08-autograd-and-gpu/01-autograd-basics/" description="자동 미분의 원리와 GPU 가속을 활용한 딥러닝 패턴을 학습합니다." />
 </CardGrid>

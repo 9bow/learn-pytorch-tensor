@@ -136,26 +136,8 @@ optimizer.step()        # 파라미터 텐서 업데이트
 
 ## PyTorch 설치 가이드
 
-### pip 설치 (권장 — CPU)
-
-```bash
-pip install torch torchvision torchaudio
-```
-
-### pip 설치 (CUDA 12.1 GPU)
-
-```bash
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-```
-
-### conda 설치
-
-```bash
-conda install pytorch torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia
-```
-
 <Aside type="tip" title="정확한 설치 명령어">
-GPU 버전, CUDA 버전, OS에 따라 설치 명령어가 달라집니다. [pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/) 에서 조건을 선택하면 정확한 명령어를 생성해줍니다.
+PyTorch 휠이 지원하는 Python·CUDA·ROCm 조합은 릴리스마다 달라집니다. 오래된 CUDA 버전을 고정한 명령을 복사하지 말고, [공식 설치 선택기](https://pytorch.org/get-started/locally/)에서 Stable, 운영체제, 패키지 관리자, 컴퓨트 플랫폼을 선택해 현재 명령을 생성하세요. 설치 전 NVIDIA 드라이버와 운영체제 요구사항도 함께 확인합니다.
 </Aside>
 
 ### 설치 확인
@@ -163,7 +145,7 @@ GPU 버전, CUDA 버전, OS에 따라 설치 명령어가 달라집니다. [pyto
 ```python
 import torch
 
-print(torch.__version__)                        # 예: 2.2.0
+print(torch.__version__)                        # 설치된 버전
 print(torch.cuda.is_available())               # GPU 사용 가능 여부
 print(torch.backends.mps.is_available())       # Apple Silicon 여부
 

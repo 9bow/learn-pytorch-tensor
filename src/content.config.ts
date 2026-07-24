@@ -10,11 +10,14 @@ export const collections = {
         learning_objectives: z.array(z.string()).min(1).optional(),
         prerequisites: z.array(z.string()).optional(),
         estimated_minutes: z.number().int().positive().optional(),
-        references: z.array(z.object({
-          title: z.string(),
-          url: z.string().url(),
-          accessed: z.string().optional(),
-        })).min(1).optional(),
+        references: z.array(z.union([
+          z.string().url(),
+          z.object({
+            title: z.string(),
+            url: z.string().url(),
+            accessed: z.string().optional(),
+          }),
+        ])).min(1).optional(),
       }),
     }),
   }),
