@@ -8,6 +8,7 @@ import rehypeKatex from 'rehype-katex';
 
 export default defineConfig({
   markdown: {
+    gfm: true,
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],
   },

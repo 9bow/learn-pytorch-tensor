@@ -160,7 +160,7 @@ print([p.shape for p in pieces])
 
 ## torch.chunk(): 균등 분할 (개수 지정)
 
-`torch.chunk(tensor, chunks, dim)` 은 텐서를 **지정한 개수** 로 최대한 균등하게 분할합니다.
+`torch.chunk(tensor, chunks, dim)`은 분할 개수를 요청합니다. 마지막 조각을 제외한 크기는 같지만, 요청보다 적은 조각을 반환할 수 있습니다. 정확한 개수를 보장하려면 `torch.tensor_split()`을 사용하세요. `split()`·`chunk()`의 조각은 원본 storage를 공유하는 뷰입니다.
 
 ```python
 t = torch.arange(10)
@@ -170,8 +170,8 @@ pieces = torch.chunk(t, 3, dim=0)
 for p in pieces:
     print(p.shape, p)
 # torch.Size([4]) tensor([0, 1, 2, 3])
-# torch.Size([3]) tensor([4, 5, 6])    — 마지막은 작을 수 있음
-# torch.Size([3]) tensor([7, 8, 9])
+# torch.Size([4]) tensor([4, 5, 6, 7])
+# torch.Size([2]) tensor([8, 9])       — 마지막 조각만 작음
 
 # 2D 텐서를 dim=1로 분할
 m = torch.randn(4, 6)
@@ -185,7 +185,7 @@ print([p.shape for p in parts])
 | 함수 | 인수 | 설명 |
 |------|------|------|
 | `split(size, dim)` | 조각의 **크기** | 크기를 지정, 개수는 자동 결정 |
-| `chunk(n, dim)` | 조각의 **개수** | 개수를 지정, 크기는 자동 결정 |
+| `chunk(n, dim)` | 요청하는 조각의 **개수** | 실제 조각 수는 적을 수 있음 |
 
 :::tip[관련 학습]
 `split`으로 분할한 텐서를 다시 합치거나, 특정 구간만 선택하려면 [슬라이싱](/learn-pytorch-tensor/04-indexing-and-slicing/02-slicing/)을 참고하세요.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import TensorGrid from './TensorGrid';
 
 interface TensorVisualizerProps {
-  data: number[] | number[][] | number[][][];
+  data: number | number[] | number[][] | number[][][];
   title?: string;
   highlight?: number[];
 }
@@ -16,7 +16,8 @@ function getShape(data: unknown): number[] {
   return shape;
 }
 
-function flatten2D(data: number[] | number[][] | number[][][]): number[][] {
+function flatten2D(data: number | number[] | number[][] | number[][][]): number[][] {
+  if (typeof data === 'number') return [[data]];
   if (!Array.isArray(data[0])) {
     return [data as number[]];
   }

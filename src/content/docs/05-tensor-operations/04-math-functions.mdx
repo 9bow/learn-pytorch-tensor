@@ -14,6 +14,9 @@ references:
     url: "https://pytorch.org/docs/stable/torch.html#math-operations"
   - title: "torch.clamp 공식 문서"
     url: "https://pytorch.org/docs/stable/generated/torch.clamp.html"
+  - title: "PyTorch 2.14.0 - 경계점의 미분 변경"
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.0
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -56,7 +59,7 @@ print(torch.log1p(torch.tensor([0.0, 1e-8, 1.0])))
 logits = torch.tensor([2.0, 1.0, 0.1])
 
 # softmax = exp(x) / sum(exp(x))
-exp_logits = torch.exp(logits)
+exp_logits = torch.exp(logits - logits.max())  # 큰 양수 입력의 overflow 방지
 softmax = exp_logits / exp_logits.sum()
 print(softmax)
 # tensor([0.6590, 0.2424, 0.0986])
@@ -146,6 +149,10 @@ print(torch.clamp(pixel, 0, 255))
 ```
 
 ## 절댓값 · 제곱근
+
+<Aside type="note" title="2.14의 clamp 경계점 그래디언트">
+값을 클리핑하는 순전파와 미분을 구분하세요. 2.14에서 스칼라 경계와 정확히 같은 입력의 `clamp_min` 그래디언트는 0입니다. Tensor 경계와 같은 값이면 입력과 경계에 0.5씩 나뉩니다. 이 규칙은 2.13 이하의 경계 동작과 다르므로, 경계점에 의존하는 실험은 버전을 고정하세요.
+</Aside>
 
 ```python
 t = torch.tensor([-4.0, -1.0, 0.0, 1.0, 4.0, 9.0])

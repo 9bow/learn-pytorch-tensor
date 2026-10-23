@@ -13,6 +13,9 @@ references:
     url: https://pytorch.org/docs/stable/notes/broadcasting.html
   - title: PyTorch torch.cdist
     url: https://pytorch.org/docs/stable/generated/torch.cdist.html
+  - title: PyTorch 2.14 - BatchNorm2d 분산 정의
+    url: https://docs.pytorch.org/docs/2.14/generated/torch.nn.BatchNorm2d.html
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -69,7 +72,7 @@ x = torch.randn(8, 16, 32, 32)
 
 # 채널 차원(dim=1)을 제외한 모든 차원에서 평균/분산 계산
 mean = x.mean(dim=(0, 2, 3), keepdim=True)  # shape: (1, 16, 1, 1)
-var = x.var(dim=(0, 2, 3), keepdim=True)    # shape: (1, 16, 1, 1)
+var = x.var(dim=(0, 2, 3), keepdim=True, correction=0)    # shape: (1, 16, 1, 1)
 
 print(mean.shape)  # torch.Size([1, 16, 1, 1])
 
@@ -84,6 +87,8 @@ beta = torch.zeros(1, 16, 1, 1)   # 채널별 이동
 output = gamma * x_norm + beta
 print(output.shape)  # torch.Size([8, 16, 32, 32])
 ```
+
+학습 시 BatchNorm의 정규화 분산은 `correction=0`입니다. 위 코드는 순전파의 브로드캐스팅 원리만 보여줍니다. 실제 `nn.BatchNorm2d`는 학습 가능한 파라미터와 running 통계도 관리하며, running variance 갱신에는 불편 추정량을 사용합니다.
 
 <Aside type="note" title="keepdim=True의 역할">
 `keepdim=True` 를 쓰면 축소된 차원이 제거되지 않고 크기 `1`로 유지됩니다. 이 덕분에 브로드캐스팅이 자동으로 동작합니다. `keepdim=False` (기본값)이면 수동으로 `unsqueeze` 를 해야 합니다.
@@ -129,11 +134,11 @@ print(torch.allclose(dist, dist2, atol=1e-5))  # True
 
 **연산 비교:**
 
-| 방법 | 코드 | 속도 |
+| 방법 | 코드 | 고려사항 |
 |------|------|------|
-| 이중 루프 | `for i in range(N): for j in range(M)` | 가장 느림 |
-| 브로드캐스팅 | `A.unsqueeze(1) - B.unsqueeze(0)` | 빠름 |
-| `torch.cdist` | `torch.cdist(A, B)` | 가장 빠름 |
+| 이중 루프 | `for i in range(N): for j in range(M)` | Python 호출 비용 |
+| 브로드캐스팅 | `A.unsqueeze(1) - B.unsqueeze(0)` | `(N, M, D)` 중간 텐서 필요 |
+| `torch.cdist` | `torch.cdist(A, B)` | 전용 거리 함수. 크기·백엔드별 성능 측정 |
 
 ---
 
@@ -158,6 +163,8 @@ print(mask.shape)  # torch.Size([4, 1, 1, 16])
 attn_scores = attn_scores.masked_fill(mask, float('-inf'))
 print(attn_scores.shape)  # torch.Size([4, 8, 16, 16])
 ```
+
+위 코드는 True를 패딩으로 정의한 수동 `masked_fill` 예제입니다. `F.scaled_dot_product_attention`의 불리언 `attn_mask`는 True를 **참여 가능한 위치**로 해석하므로 그대로 전달하면 의미가 뒤집힙니다. 또한 한 행 전체를 `-inf`로 만든 뒤 일반 softmax를 적용하면 NaN이 될 수 있으므로 유효한 key가 있는지 확인하세요.
 
 ---
 

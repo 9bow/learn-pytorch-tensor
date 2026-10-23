@@ -29,7 +29,7 @@ import torch
 matrix = torch.ones(4, 3)
 bias = torch.ones(4)    # ← 실수! (3,)이어야 하는데 (4,)로 생성
 
-# 오류가 발생하지 않음 — 하지만 결과가 의도와 다름
+# 이 shape 조합은 즉시 오류가 발생함
 try:
     result = matrix - bias  # RuntimeError 발생
 except RuntimeError as e:
@@ -60,7 +60,7 @@ data = torch.randn(8, 16)      # (배치=8, 특성=16)
 weights = torch.randn(8)       # 각 샘플의 가중치
 
 # 잘못된 코드 — (8, 16) * (8,) 는 오류
-# weights가 (1, 8)로 해석되어 (8, 8) → 호환 불가
+# weights가 (1, 8)로 해석되어 마지막 축 16과 8이 충돌
 try:
     result = data * weights
 except RuntimeError as e:
@@ -80,7 +80,7 @@ print(result.shape)                  # torch.Size([8, 16])
 
 | 방법 | 메모리 복사 | 쓰기 가능 | 용도 |
 |------|-----------|---------|------|
-| `expand()` | **없음** (뷰 반환) | 불가 | 읽기 전용 확장 |
+| `expand()` | **없음** (뷰 반환) | 중첩 주소에 쓰기 위험 | 수정 전 clone 필요 |
 | `repeat()` | **있음** (실제 복사) | 가능 | 쓰기 가능한 복사본 |
 
 ```python
@@ -99,15 +99,14 @@ print(repeated.shape)           # torch.Size([1000, 3])
 print(repeated.is_contiguous()) # True — 실제 1000×3 메모리 사용
 
 # 메모리 크기 비교
-import sys
-print(f"expand 메모리: {expanded.element_size() * expanded.nelement()} bytes")
-# 실제로는 3 * 4 = 12 bytes만 사용 (뷰이므로)
-print(f"repeat 메모리: {repeated.element_size() * repeated.nelement()} bytes")
+print(f"expand storage: {expanded.untyped_storage().nbytes()} bytes")
+# 12 bytes. element_size() * numel()은 논리적 원소 기준 12,000 bytes
+print(f"repeat storage: {repeated.untyped_storage().nbytes()} bytes")
 # 1000 * 3 * 4 = 12,000 bytes 사용
 ```
 
 <Aside type="tip" title="언제 repeat를 써야 하나?">
-`expand()`로 생성한 텐서를 **수정(in-place 연산)**하려 하면 오류가 발생합니다. 값을 변경해야 한다면 `repeat()`이나 `.contiguous()`를 사용하세요.
+stride가 0인 확장 텐서의 전체 in-place 연산은 오류가 날 수 있고, 개별 원소 대입은 원본까지 바꿉니다. 독립적으로 수정하려면 `.clone()`이나 `repeat()`로 복사하세요. 일반 브로드캐스팅은 입력 확장을 복사하지 않아도 결과·중간 텐서에는 큰 메모리가 필요할 수 있습니다.
 </Aside>
 
 ---

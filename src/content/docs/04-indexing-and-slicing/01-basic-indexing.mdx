@@ -177,5 +177,5 @@ print(ten[1, 2].item())  # 6  (python int)
 ```
 
 <Aside type="note">
-PyTorch 인덱싱 결과는 항상 `torch.Tensor` 입니다. 파이썬 기본 타입이 필요하면 `.item()` 을 호출하세요. 단, `.item()` 은 스칼라 텐서에서만 동작합니다.
+PyTorch 인덱싱 결과는 항상 `torch.Tensor` 입니다. 파이썬 기본 타입이 필요하면 `.item()` 을 호출하세요. 단, `.item()` 은 원소가 정확히 하나인 텐서에서 동작합니다. shape가 `()`인 스칼라 외에 `(1,)`도 가능합니다.
 </Aside>

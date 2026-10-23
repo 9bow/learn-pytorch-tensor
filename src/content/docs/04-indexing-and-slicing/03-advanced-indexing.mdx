@@ -20,7 +20,7 @@ import { Aside } from '@astrojs/starlight/components';
 
 ## 정수 배열 인덱싱 (Fancy Indexing)
 
-정수 인덱스 목록(리스트 또는 텐서)을 사용해 **임의 순서** 로 원소를 선택합니다. 결과는 인덱스 배열과 같은 shape를 가집니다.
+정수 인덱스 목록(리스트 또는 텐서)을 사용해 **임의 순서** 로 원소를 선택합니다. 1D 벡터에 인덱스 배열 하나를 적용하면 결과는 그 배열의 shape를 따릅니다. 다차원에서는 선택하지 않은 축과 여러 인덱스의 브로드캐스팅도 고려합니다.
 
 ```python
 import torch
@@ -66,7 +66,7 @@ Fancy indexing은 슬라이싱과 달리 **항상 복사본** 을 반환합니�
 
 ## 불리언 마스크 인덱싱
 
-`True/False` 로 구성된 마스크 텐서로 원소를 선택합니다. 마스크와 텐서의 shape가 같아야 합니다.
+`True/False` 로 구성된 마스크 텐서로 원소를 선택합니다. 전체 원소를 고르려면 마스크와 텐서의 shape를 맞춥니다. `(행 수,)` 마스크로 2D 텐서의 행 전체를 선택할 수도 있습니다.
 
 ```python
 import torch
@@ -101,7 +101,7 @@ print(m_clean)
 #         [0, 5, 0],
 #         [7, 0, 9]])
 
-# 마스크로 선택한 결과는 항상 1D
+# 텐서 전체와 같은 shape의 마스크는 선택한 원소를 1D로 반환
 print(m[mask])   # tensor([-2, -4, -6, -8])
 print(m[mask].shape)  # torch.Size([4])
 ```
@@ -132,7 +132,7 @@ print(f"이상치 수: {outlier_mask.sum().item()}")
 
 ## torch.where() — 조건부 선택
 
-`torch.where(condition, x, y)` 는 조건이 `True` 인 위치에는 `x` 값을, `False` 인 위치에는 `y` 값을 선택합니다. 결과 shape는 입력과 같습니다.
+`torch.where(condition, x, y)` 는 조건이 `True` 인 위치에는 `x` 값을, `False` 인 위치에는 `y` 값을 선택합니다. condition·x·y가 브로드캐스팅 가능해야 하며, 결과 shape는 이들의 브로드캐스팅 결과입니다.
 
 ```python
 import torch
@@ -207,8 +207,8 @@ print(probs[high_idx])  # tensor([0.91, 0.78, 0.95, 0.55, 0.87])
 
 | 기법 | 반환 형태 | 특징 |
 |---|---|---|
-| `tensor[mask]` | 1D (선택된 값) | 선택된 원소만 추출 |
-| `torch.where(c, x, y)` | 원본과 같은 shape | 조건부 값 교체 |
+| `tensor[mask]` | 전체 원소 마스크는 1D, 행 마스크는 남은 축 유지 | 조건에 맞는 값·행 추출 |
+| `torch.where(c, x, y)` | 세 입력의 브로드캐스팅 shape | 조건부 값 교체 |
 | `torch.where(c)` | 인덱스 튜플 | 위치 정보 필요 시 |
 | `.nonzero()` | (N, ndim) 인덱스 | 0이 아닌 원소 위치 |
 

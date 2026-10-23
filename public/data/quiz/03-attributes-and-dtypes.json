@@ -9,7 +9,7 @@
       "torch.Size([2, 3, 4]) 2 9"
     ],
     "answer": 0,
-    "explanation": "shape은 torch.Size([2, 3, 4]), len(t)는 첫 번째 차원의 크기인 2, numel()은 전체 원소 수 2×3×4=24를 반환합니다. len()은 항상 첫 번째 차원의 크기를 반환합니다."
+    "explanation": "shape은 torch.Size([2, 3, 4]), len(t)는 첫 축의 크기 2, numel()은 24입니다. len()은 축이 있는 텐서에 사용하며, 0D 스칼라에는 TypeError가 납니다."
   },
   {
     "id": "q2",
@@ -25,12 +25,12 @@
   },
   {
     "id": "q3",
-    "question": "다음 중 메모리 사용량이 가장 적은 dtype은?",
+    "question": "같은 shape에서 float32의 절반 크기를 사용하는 두 dtype은?",
     "options": [
-      "torch.float32",
-      "torch.float16",
-      "torch.bfloat16",
-      "torch.float64"
+      "torch.float32와 torch.float64",
+      "torch.float16과 torch.bfloat16",
+      "torch.int64와 torch.float64",
+      "torch.complex64와 torch.float64"
     ],
     "answer": 1,
     "explanation": "float16과 bfloat16 모두 16비트(2바이트)를 사용합니다. float32는 32비트(4바이트), float64는 64비트(8바이트)입니다. float16과 bfloat16은 동일한 메모리를 사용하지만 정밀도 분포가 다릅니다."
@@ -41,11 +41,11 @@
     "options": [
       "bfloat16이 더 높은 정밀도를 가진다",
       "float16은 더 넓은 동적 범위를 가지고, bfloat16은 더 높은 소수점 정밀도를 가진다",
-      "bfloat16은 float32와 동일한 동적 범위를 가지지만 정밀도가 낮다",
+      "bfloat16은 float32와 지수 비트 수가 같고 float16보다 넓은 표현 범위를 가진다",
       "두 타입은 완전히 동일하다"
     ],
     "answer": 2,
-    "explanation": "bfloat16(Brain Float 16)은 지수부 비트 수가 float32와 동일하여 같은 동적 범위를 가집니다. 단, 가수부 비트가 적어 정밀도가 낮습니다. float16은 더 높은 정밀도를 가지지만 동적 범위가 좁아 언더플로우/오버플로우에 취약합니다."
+    "explanation": "bfloat16은 float32와 같은 8비트 지수부를 쓰므로 float16보다 표현 범위가 넓습니다. 가수부 비트 수는 float16보다 적어 정밀도는 낮습니다. 최대 유한값과 비정규화 수의 범위까지 float32와 완전히 같다는 뜻은 아닙니다."
   },
   {
     "id": "q5",
@@ -93,7 +93,7 @@
       "모든 PyTorch 텐서는 항상 contiguous하다"
     ],
     "answer": 1,
-    "explanation": "contiguous 텐서는 메모리에 C-order(행 우선)로 연속 저장되어 있습니다. transpose나 slicing 후에는 non-contiguous가 될 수 있습니다. 일부 연산(view 등)은 contiguous를 요구하며, 연속 메모리 접근이 캐시 효율적입니다. .contiguous()를 호출하면 연속 복사본을 만들 수 있습니다."
+    "explanation": "기본 is_contiguous()는 행 우선 연속 형식을 확인합니다. 전치나 간격 슬라이싱은 non-contiguous가 될 수 있습니다. view(shape)의 정확한 조건은 요청한 shape와 stride의 호환성입니다. 일부 non-contiguous 텐서도 view가 가능합니다. contiguous()는 요청한 형식과 다를 때만 복사합니다."
   },
   {
     "id": "q9",
@@ -129,18 +129,18 @@
       "False False"
     ],
     "answer": 1,
-    "explanation": "view()는 contiguous 텐서에서 동작하며, 결과도 contiguous입니다(메모리 레이아웃 자체는 변하지 않고 해석만 바뀜). permute()는 stride를 변경하여 메모리 접근 순서가 바뀌므로 non-contiguous가 됩니다."
+    "explanation": "이 예제의 원본은 contiguous이므로 view(4, 3)도 contiguous입니다. 크기 3과 4인 두 축을 바꾼 permute(1, 0)는 stride (1, 4)의 non-contiguous 뷰입니다. 모든 view 결과가 contiguous라는 일반 규칙은 아닙니다."
   },
   {
     "id": "q12",
     "question": "딥러닝 학습에서 float16 대신 float32를 기본으로 사용하는 주된 이유는?",
     "options": [
       "float16은 GPU에서 지원되지 않기 때문",
-      "float32가 충분한 정밀도를 제공하면서 안정적인 학습을 보장하기 때문",
+      "float32가 float16보다 넓은 표현 범위와 높은 정밀도를 제공하기 때문",
       "float16은 PyTorch에서 사용할 수 없기 때문",
       "float32가 float16보다 항상 빠르기 때문"
     ],
     "answer": 1,
-    "explanation": "float32는 충분한 정밀도와 동적 범위를 제공하여 그래디언트 계산이 안정적입니다. float16은 메모리를 절약하지만, 동적 범위가 좁아 학습 중 언더플로우/오버플로우가 발생할 수 있습니다. 실전에서는 AMP(Automatic Mixed Precision)로 float16과 float32를 혼합 사용합니다."
+    "explanation": "float32는 float16보다 넓은 범위와 높은 정밀도를 제공하므로 일반적인 시작점입니다. 어느 dtype도 안정적인 학습을 보장하지는 않습니다. AMP는 연산별 dtype을 선택하며 손실·정확도·NaN 여부를 확인해야 합니다."
   }
 ]

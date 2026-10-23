@@ -9,7 +9,7 @@
       "브로드캐스팅은 1D 텐서에만 적용된다"
     ],
     "answer": 1,
-    "explanation": "브로드캐스팅은 shape을 오른쪽부터 비교합니다. 각 차원이 ① 같거나 ② 한쪽이 1이거나 ③ 한쪽 텐서에 해당 차원이 없으면 호환됩니다. 크기 1인 차원은 다른 텐서의 해당 차원 크기만큼 복사되어 확장됩니다."
+    "explanation": "shape를 오른쪽부터 비교해 같거나 한쪽이 1이거나 한쪽 축이 없으면 호환됩니다. 입력 확장을 실제 반복 복사할 필요는 없지만 결과·중간 텐서에는 메모리가 필요합니다."
   },
   {
     "id": "q2",
@@ -88,16 +88,16 @@
     "question": "다음 코드에서 keepdim=True가 브로드캐스팅에 필요한 이유는?\n\n```python\nX = torch.randn(4, 3)\nmean = X.mean(dim=1, keepdim=True)  # shape (4, 1)\nresult = X - mean  # 브로드캐스팅\n```",
     "options": [
       "keepdim=True가 없으면 mean이 음수가 된다",
-      "keepdim=False이면 mean shape이 (4,)가 되어 X shape (4,3)과 브로드캐스팅 시 행이 아닌 열 방향으로 빼진다",
-      "keepdim=False이면 에러가 발생한다",
-      "keepdim은 성능 최적화를 위한 것이다"
+      "keepdim=False여도 이 예제는 열별 평균을 정상적으로 뺀다",
+      "keepdim=False이면 (4, 3)과 (4,)의 마지막 축 3과 4가 달라 오류가 난다",
+      "keepdim은 결과 shape와 무관하다"
     ],
-    "answer": 1,
-    "explanation": "keepdim=False이면 mean shape은 (4,)가 됩니다. (4,3) - (4,)를 브로드캐스팅하면 (4,)가 (1,4)로 해석되어 열 방향으로 빼지는 잘못된 연산이 됩니다. keepdim=True로 (4,1)을 유지하면 (4,3)-(4,1)→각 행에서 해당 행 평균을 빼는 올바른 연산이 됩니다."
+    "answer": 2,
+    "explanation": "keepdim=False이면 mean은 (4,)이고 X는 (4, 3)이므로 마지막 축이 맞지 않아 RuntimeError가 납니다. keepdim=True는 (4, 1)을 유지해 각 행에서 그 행의 평균을 빼게 합니다. 정방 행렬에서는 오류 없이 다른 축으로 연산될 위험도 있습니다."
   },
   {
     "id": "q9",
-    "question": "torch.expand()와 torch.repeat()의 차이는?",
+    "question": "Tensor.expand()와 Tensor.repeat()의 차이는?",
     "options": [
       "expand는 실제 메모리 복사 없이 view만 변경, repeat는 실제 데이터를 복사하여 새 텐서 생성",
       "repeat가 메모리 효율적이다",
@@ -105,7 +105,7 @@
       "두 함수는 동일하다"
     ],
     "answer": 0,
-    "explanation": "expand()는 stride=0 트릭으로 실제 복사 없이 가상 확장합니다. 크기 1인 차원만 확장 가능하며 메모리 효율적입니다. repeat()는 실제 데이터를 반복 복사하여 새 텐서를 생성합니다. 읽기 전용 확장은 expand(), 실제 복사본이 필요하면 repeat()를 사용합니다."
+    "explanation": "expand는 확장한 축에 stride 0을 사용하며 데이터를 공유합니다. repeat는 값을 반복 복사합니다. expand의 중첩 주소에 쓰면 오류가 나거나 원본과 여러 위치가 함께 바뀌므로 수정 전 clone으로 복사합니다."
   },
   {
     "id": "q10",

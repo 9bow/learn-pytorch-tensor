@@ -16,12 +16,12 @@
     "question": "In-place 연산의 위험성으로 올바른 것은?\n\n```python\na = torch.tensor([1.0, 2.0], requires_grad=True)\na.add_(1)  # in-place 연산\n```",
     "options": [
       "메모리 사용량이 2배가 된다",
-      "autograd가 추적하는 텐서에 in-place 연산을 하면 역전파 시 에러가 발생할 수 있다",
+      "grad 모드에서 requires_grad=True인 leaf 텐서를 직접 수정하므로 즉시 오류가 난다",
       "in-place 연산은 항상 더 빠르다",
       "in-place 연산은 requires_grad=True일 때만 동작한다"
     ],
     "answer": 1,
-    "explanation": "in-place 연산(add_, mul_ 등)은 기존 텐서의 값을 직접 수정합니다. autograd가 역전파를 위해 저장해둔 중간값이 변경되어 그래디언트 계산 오류가 발생할 수 있습니다. 학습 중에는 in-place 연산을 피하는 것이 안전합니다."
+    "explanation": "이 코드는 backward 전의 add_ 호출에서 즉시 오류가 납니다. non-leaf의 일부 in-place 연산은 허용되지만, 저장된 중간값을 덮어쓰면 역전파 오류가 날 수 있습니다. 모든 in-place 연산이 금지되는 것은 아닙니다."
   },
   {
     "id": "q3",
@@ -33,7 +33,7 @@
       "A.dot(B)"
     ],
     "answer": 1,
-    "explanation": "행렬 곱셈은 torch.matmul() 또는 @ 연산자를 사용합니다. A * B와 torch.mul(A, B)는 원소별(element-wise) 곱셈으로 shape이 같아야 합니다. A.dot(B)는 1D 텐서의 내적에만 사용합니다."
+    "explanation": "행렬 곱은 torch.matmul() 또는 @를 사용합니다. A * B와 torch.mul(A, B)는 원소별 곱이며 shape가 같거나 브로드캐스팅 가능해야 합니다. 예제의 (3, 4)와 (4, 5)는 원소별 곱이 불가능합니다. dot은 1D 벡터 내적입니다."
   },
   {
     "id": "q4",
@@ -114,10 +114,10 @@
       "상위 k개 값만 포함하는 텐서",
       "상위 k개 값과 해당 인덱스를 포함하는 named tuple",
       "하위 k개 값의 합",
-      "상위 k개의 정렬된 텐서와 원래 인덱스"
+      "원본 텐서를 in-place로 정렬한 결과"
     ],
     "answer": 1,
-    "explanation": "torch.topk(input, k)는 (values, indices) 두 텐서를 포함하는 named tuple을 반환합니다. values는 상위 k개의 값, indices는 원래 텐서에서의 위치입니다. result.values, result.indices로 접근합니다."
+    "explanation": "topk는 values와 indices를 담은 named tuple을 반환하며 원본을 수정하지 않습니다. 기본 sorted=True이지만 동점 원소의 인덱스 순서는 안정적으로 보장하지 않습니다."
   },
   {
     "id": "q11",

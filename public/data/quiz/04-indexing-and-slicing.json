@@ -3,9 +3,9 @@
     "id": "q1",
     "question": "다음 코드의 출력 결과는?\n\n```python\nimport torch\nt = torch.tensor([10, 20, 30, 40, 50])\nprint(t[-1], t[-2])\n```",
     "options": [
-      "50 40",
-      "10 20",
-      "40 50",
+      "tensor(50) tensor(40)",
+      "tensor(10) tensor(20)",
+      "tensor(40) tensor(50)",
       "에러 발생"
     ],
     "answer": 0,
@@ -117,7 +117,7 @@
       "torch.where() 사용"
     ],
     "answer": 1,
-    "explanation": "logits shape (N, C)에서 각 샘플의 정답 레이블(shape N)에 해당하는 값을 추출할 때 torch.gather()가 적합합니다. labels.unsqueeze(1)로 shape (N,1)을 만들어 gather(logits, 1, labels_2d)하면 배치 전체를 한 번에 처리할 수 있습니다."
+    "explanation": "클래스별 값이 shape (N, C), 레이블이 (N,)일 때 labels.unsqueeze(1)로 (N, 1)을 만들고 gather(values, 1, labels_2d)로 선택합니다. 확률과 정규화 전 logits는 다른 값이므로 입력의 의미도 구분합니다."
   },
   {
     "id": "q11",

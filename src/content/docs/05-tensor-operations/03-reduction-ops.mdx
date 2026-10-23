@@ -132,7 +132,7 @@ m = torch.tensor([[1.0, 2.0, 3.0],
 
 row_sum = m.sum(dim=1)          # shape: (2,)
 # m / row_sum 은 shape 불일치로 브로드캐스팅이 잘못됨
-# → (2, 3) / (2,) 는 열 방향 브로드캐스팅 시도 → 오류 또는 잘못된 결과
+# → (2, 3) / (2,) 는 마지막 축 3과 2가 달라 RuntimeError
 
 row_sum_kd = m.sum(dim=1, keepdim=True)   # shape: (2, 1)
 normalized = m / row_sum_kd               # (2, 3) / (2, 1) → 올바르게 브로드캐스팅

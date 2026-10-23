@@ -104,7 +104,7 @@ print(epochs[-1])   # tensor(100.)  ← 끝값 포함
 | 제어 기준 | **간격(step)** 지정 | **개수(steps)** 지정 |
 | 끝값 포함 | ❌ 미포함 (exclusive) | ✅ 포함 (inclusive) |
 | 주 용도 | 인덱스, 정수 수열 | 좌표축, 연속 구간 |
-| 반환 dtype | int64 (정수 입력 시) | float32 |
+| 반환 dtype | int64 (정수 입력 시) | 기본 부동소수점 dtype (초깃값 float32) |
 
 ```python
 # 같은 구간을 다른 방식으로

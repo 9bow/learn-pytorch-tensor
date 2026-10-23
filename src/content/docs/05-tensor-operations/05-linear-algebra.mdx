@@ -14,6 +14,9 @@ references:
     url: "https://pytorch.org/docs/stable/linalg.html"
   - title: "torch.matmul 공식 문서"
     url: "https://pytorch.org/docs/stable/generated/torch.matmul.html"
+  - title: "PyTorch 2.14.1 - MPS 선형대수 수정"
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.1
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -89,8 +92,8 @@ print(torch.dot(a, b))   # tensor(32.)
 
 # 내적은 두 벡터의 유사도 측정에 활용
 # cos(θ) = dot(a, b) / (||a|| * ||b||)
-norm_a = torch.norm(a)
-norm_b = torch.norm(b)
+norm_a = torch.linalg.vector_norm(a)
+norm_b = torch.linalg.vector_norm(b)
 cosine = torch.dot(a, b) / (norm_a * norm_b)
 print(cosine)   # tensor(0.9746)  — 매우 유사한 방향
 ```
@@ -105,7 +108,7 @@ print(cosine)   # tensor(0.9746)  — 매우 유사한 방향
 A = torch.tensor([[1.0, 2.0, 3.0],
                   [4.0, 5.0, 6.0]])   # shape: (2, 3)
 
-# .T: 모든 차원을 역순으로 뒤집음 (2D에서 전치와 동일)
+# .T: 2D 행렬의 전치. 고차원은 .mT 또는 transpose(-2, -1) 사용
 print(A.T)
 # tensor([[1., 4.],
 #         [2., 5.],
@@ -134,8 +137,7 @@ print(A_inv)
 
 # 검증: A @ A_inv ≈ 단위행렬
 print(A @ A_inv)
-# tensor([[1.0000e+00, 0.0000e+00],
-#         [8.8818e-16, 1.0000e+00]])  — 부동소수점 오차 존재
+# 단위행렬에 가까움. 작은 오차는 dtype·백엔드에 따라 다름
 
 # 행렬식 (determinant)
 print(torch.linalg.det(A))   # tensor(-2.)  — 1*4 - 2*3 = -2
@@ -163,7 +165,7 @@ print(A @ x)      # tensor([4., 7.])  — b와 일치
 
 ## 고유값 분해 (Eigendecomposition)
 
-정방 행렬 A를 `A = Q Λ Q⁻¹` 로 분해합니다.
+대각화 가능한 정방 행렬은 `A = Q Λ Q⁻¹`로 나타낼 수 있습니다. 모든 정방 행렬이 대각화 가능한 것은 아닙니다.
 
 ```python
 A = torch.tensor([[4.0, 1.0],
@@ -182,6 +184,8 @@ print(eigenvalues)    # tensor([2., 4.])  — 실수 보장
 ```
 
 ## SVD (특이값 분해)
+
+2.14.0은 MPS 선형대수 지원을 확장했지만, 일부 SVD·최소제곱 문제에서 정확성 오류가 발견되어 2.14.1에서 수정되었습니다. Apple GPU에서 해당 연산을 사용할 때는 패치 버전과 CPU 기준 잔차·재구성 오차도 확인하세요.
 
 SVD는 임의의 행렬 A를 `A = U Σ Vᵀ` 로 분해합니다. 차원 축소, 추천 시스템, 노이즈 제거 등에 활용합니다.
 
@@ -203,8 +207,8 @@ print(torch.allclose(A, reconstructed, atol=1e-5))   # True
 # 저랭크 근사 (rank-1 근사)
 rank1 = S[0] * U[:, 0:1] @ Vh[0:1, :]
 print(rank1)
-# tensor([[1.0697, 1.8485, 2.6273],
-#         [3.9303, 6.7951, 9.6600]])  — 원본의 근사
+# tensor([[1.5745, 2.0801, 2.5857],
+#         [3.7594, 4.9664, 6.1735]])  — 원본의 rank-1 근사
 ```
 
 ## torch.linalg 주요 함수 요약

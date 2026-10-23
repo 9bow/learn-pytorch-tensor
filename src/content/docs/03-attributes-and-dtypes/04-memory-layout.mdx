@@ -16,6 +16,12 @@ references:
     url: https://pytorch.org/docs/stable/generated/torch.Tensor.stride.html
   - title: PyTorch 공식 문서 - torch.Tensor.contiguous
     url: https://pytorch.org/docs/stable/generated/torch.Tensor.contiguous.html
+  - title: PyTorch 2.14 - clone의 preserve_format
+    url: https://docs.pytorch.org/docs/2.14/generated/torch.clone.html
+    accessed: "2026-10-23"
+  - title: PyTorch 2.14 - view의 stride 조건
+    url: https://docs.pytorch.org/docs/2.14/generated/torch.Tensor.view.html
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -64,7 +70,7 @@ tensor[1, 0] → 메모리[0+3] = [3] (4)  ← 행 stride = 3
 tensor[1, 2] → 메모리[1*3+2] = [5] (6)
 ```
 
-임의 원소의 메모리 오프셋 계산: `offset = Σ (인덱스[i] × stride[i])`
+임의 원소의 메모리 오프셋 계산: `offset = storage_offset() + Σ (인덱스[i] × stride[i])` (원소 단위)
 
 ## Contiguous vs Non-Contiguous
 
@@ -104,11 +110,12 @@ stride = (4, 1)          stride = (1, 4)
 메모리: [a, b, c, d, e, f, g, h, i, j, k, l]
          ↑  ↑  ↑  ↑
 x[0,:]= a  b  c  d     (연속)
-x_t[:,0]= a  e  i  ...  (4칸 간격, 불연속)
+x_t[0,:]= a  e  i       (4칸 간격)
+x_t[:,0]= a  b  c  d    (1칸 간격)
 ```
 
 <Aside type="note">
-전치(`t()`)나 `permute()` 는 데이터를 복사하지 않고 stride만 바꾼 **뷰(view)** 를 반환합니다. 이 덕분에 메모리를 절약하지만, 결과 텐서는 non-contiguous 상태가 됩니다.
+전치(`t()`)나 `permute()` 는 데이터를 복사하지 않고 stride만 바꾼 **뷰(view)** 를 반환합니다. 이 덕분에 메모리를 절약하지만, 위 예제의 결과는 non-contiguous입니다. 항등 순열이나 크기 1인 축 교환 등은 contiguous를 유지할 수 있습니다.
 </Aside>
 
 ## Storage와 텐서의 관계
@@ -123,8 +130,8 @@ y = x.t()       # 전치 뷰
 z = x[0:2, :]   # 슬라이싱 뷰
 
 # storage 주소 비교 (같은 메모리를 공유)
-print(x.storage().data_ptr() == y.storage().data_ptr())  # True
-print(x.storage().data_ptr() == z.storage().data_ptr())  # True
+print(x.untyped_storage().data_ptr() == y.untyped_storage().data_ptr())  # True
+print(x.untyped_storage().data_ptr() == z.untyped_storage().data_ptr())  # True
 
 # storage 내 시작 위치 (offset)
 print(x.storage_offset())  # 0
@@ -177,7 +184,7 @@ import torch
 x = torch.randn(4, 4)
 x_t = x.t()  # non-contiguous
 
-# view()는 contiguous 텐서에서만 동작
+# 이 전치를 1D view로 합칠 수 있는 stride 조건을 만족하지 못함
 # x_t.view(16)  # RuntimeError!
 
 # 방법 1: contiguous() 후 view()
@@ -193,9 +200,9 @@ x_t.reshape(16)  # 필요 시 자동으로 복사
 |---|---|---|
 | 형태만 바꿀 때 | `reshape()` 우선 | 가능하면 복사 없이 뷰 반환 |
 | 연속성 보장 필요 | `.contiguous().view()` | 명시적 제어 |
-| 전치 후 연산 | `.contiguous()` 후 연산 | 일부 커널 최적화 필요 |
+| 전치 후 연산 | 먼저 그대로 연산하고 측정 | 대부분은 strided 입력 지원. 불필요한 복사 방지 |
 | 메모리 절약 | 슬라이싱/전치 뷰 유지 | 복사 비용 없음 |
-| 데이터 독립 필요 | `.clone()` | 원본과 완전히 분리 |
+| 데이터 독립 필요 | `.clone()` | 별도 storage. autograd 연결은 유지 |
 
 ```python
 import torch
@@ -205,18 +212,18 @@ x = torch.randn(1000, 1000)
 
 # 뷰: 추가 메모리 없음
 x_view = x.t()
-print(x_view.storage().data_ptr() == x.storage().data_ptr())  # True
+print(x_view.untyped_storage().data_ptr() == x.untyped_storage().data_ptr())  # True
 
 # contiguous(): 새 메모리 할당 (~4MB)
 x_cont = x.t().contiguous()
-print(x_cont.storage().data_ptr() == x.storage().data_ptr())  # False
+print(x_cont.untyped_storage().data_ptr() == x.untyped_storage().data_ptr())  # False
 
 # 성능 팁: reshape가 view보다 안전
 x_reshaped = x.reshape(-1)  # 불연속이어도 동작
 ```
 
 <Aside type="tip">
-`reshape()` 는 가능하면 뷰를 반환하고, 불가능하면 자동으로 복사합니다. 반면 `view()` 는 반드시 contiguous 텐서에서만 동작합니다. 연속성이 불확실할 때는 `reshape()` 를 사용하는 것이 안전합니다.
+`reshape()` 는 가능하면 뷰를 반환하고, 불가능하면 자동으로 복사합니다. 반면 `view()`는 요청한 shape와 원본 stride가 호환되어야 합니다. contiguous는 충분조건이며 필수조건은 아닙니다. 연속성이 불확실할 때는 `reshape()` 를 사용하는 것이 안전합니다.
 </Aside>
 
 ## view vs clone의 is_contiguous() 비교
@@ -227,12 +234,13 @@ x_reshaped = x.reshape(-1)  # 불연속이어도 동작
 | `t.view(4, 3)` | True | 공유 | view는 contiguous 유지 |
 | `t.T` (transpose) | False | 공유 | stride만 변경, 메모리 불연속 |
 | `t.T.contiguous()` | True | **별도** | 새 메모리에 복사 |
-| `t.T.clone()` | True | **별도** | clone은 항상 복사 |
-| `t.reshape(4, 3)` | True | 상황에 따라 | 가능하면 view, 아니면 복사 |
+| `t.T.clone()` | False | **별도** | 기본 preserve_format은 이 전치의 stride 유지 |
+| `t.T.clone(memory_format=torch.contiguous_format)` | True | **별도** | 복사와 연속 형식을 명시 |
+| `t.reshape(4, 3)` | True | 공유 | 이 contiguous 원본은 복사 없는 view 가능 |
 
-## channels_last 메모리 형식 (GPU)
+## channels_last 메모리 형식
 
-GPU에서 이미지 텐서를 처리할 때, 기본 NCHW 형식 대신 **channels_last** 메모리 형식을 사용하면 일부 연산에서 성능이 향상됩니다.
+CPU·GPU에서 이미지 텐서를 처리할 때, 기본 NCHW 저장 순서 대신 **channels_last** 메모리 형식을 사용하면 일부 연산에서 성능이 향상됩니다.
 
 ```python
 import torch
@@ -248,12 +256,12 @@ print(t_cl.is_contiguous())                              # False
 print(t_cl.is_contiguous(memory_format=torch.channels_last))  # True
 ```
 
-<Aside type="note" title="channels_last는 GPU 최적화용">
-channels_last는 주로 **GPU에서 CNN 연산을 최적화**할 때 사용합니다. CPU에서는 일반적으로 성능 차이가 미미합니다. `model.to(memory_format=torch.channels_last)`로 모델과 입력 모두에 적용해야 효과가 있습니다.
+<Aside type="note" title="논리적 shape와 저장 순서 구분">
+`channels_last`는 논리적 shape `(N, C, H, W)`를 유지하면서 stride를 바꿉니다. `permute(0, 2, 3, 1)`로 shape를 NHWC로 바꾸는 것과 다릅니다. CPU·GPU의 지원 커널 모두에서 이점이 있을 수 있으므로 모델과 입력에 적용한 뒤 실제 작업으로 측정하세요.
 </Aside>
 
 :::tip[관련 학습]
-`view()`와 `reshape()`의 차이, 그리고 contiguous 요건이 실제로 어떤 상황에서 문제가 되는지는 [reshape와 view](/learn-pytorch-tensor/06-reshaping-and-manipulation/01-reshape-and-view/)에서 자세히 다룹니다.
+`view()`와 `reshape()`의 차이, 그리고 shape·stride 조건이 실제로 어떤 상황에서 문제가 되는지는 [reshape와 view](/learn-pytorch-tensor/06-reshaping-and-manipulation/01-reshape-and-view/)에서 자세히 다룹니다.
 :::
 
 ---

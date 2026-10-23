@@ -89,11 +89,11 @@
     "options": [
       "torchvision - 이미지 데이터셋 및 컴퓨터 비전 유틸리티",
       "torchaudio - 오디오 처리 및 데이터셋",
-      "torchtext - 자연어 처리 데이터셋 및 전처리",
-      "torchserve - 모델 학습 자동화 및 하이퍼파라미터 탐색"
+      "torchtext (개발 종료) - 과거 자연어 처리 데이터셋 및 전처리",
+      "TorchServe (유지보수 종료) - 모델 학습 자동화 및 하이퍼파라미터 탐색"
     ],
     "answer": 3,
-    "explanation": "TorchServe는 학습된 PyTorch 모델을 프로덕션 환경에서 서빙(배포)하기 위한 도구입니다. 하이퍼파라미터 탐색은 Optuna, Ray Tune 등의 별도 라이브러리를 사용합니다."
+    "explanation": "TorchServe의 용도는 학습된 모델의 서빙이며 하이퍼파라미터 탐색이 아닙니다. 공식 저장소는 보관 상태이며 업데이트·보안 패치를 계획하지 않습니다. TorchText도 0.18을 마지막으로 개발이 종료되었으므로 새 PyTorch 환경에 기본 설치하지 말고 호환성을 확인합니다."
   },
   {
     "id": "q9",

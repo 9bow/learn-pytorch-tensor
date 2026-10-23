@@ -131,6 +131,7 @@ import torch
 # (배치=4, 시퀀스=10, 히든=8)
 hidden = torch.randn(4, 10, 8)
 
+# 오른쪽 패딩이고 각 길이가 1 이상인 경우. 왼쪽 패딩·빈 시퀀스에는 별도 처리 필요
 # 각 샘플의 실제 시퀀스 길이 (패딩 제외)
 lengths = torch.tensor([7, 10, 4, 9])
 
@@ -151,9 +152,9 @@ import torch
 
 m = torch.randn(8, 4)
 
-# 실수: 정수 인덱싱 후 차원 소실로 연산 오류
+# (4,)와 (1, 4)는 이 덧셈에서 같은 결과. 행 shape를 명시하려면
 row = m[0]           # shape: (4,)
-# result = row + m   # 브로드캐스팅 의도치 않게 동작
+result_1d = row + m  # 이 경우 정상적으로 (8, 4)에 브로드캐스팅
 
 # 해결: unsqueeze로 차원 복원
 row = m[0].unsqueeze(0)   # shape: (1, 4)
@@ -187,7 +188,7 @@ import torch
 logits = torch.randn(4, 10)   # (배치=4, 클래스=10)
 targets = torch.tensor([2, 5, 1, 8])  # 정답 클래스
 
-# 실수: index의 shape가 input과 다름
+# 실수: index의 차원 수(ndim)가 input과 다름
 # torch.gather(logits, 1, targets)  # RuntimeError!
 
 # 해결: unsqueeze로 차원 맞추기

@@ -16,6 +16,12 @@ references:
     url: https://pytorch.org/docs/stable/generated/torch.compile.html
   - title: PyTorch Checkpoint
     url: https://pytorch.org/docs/stable/checkpoint.html
+  - title: 비동기 전송과 pinned memory 공식 가이드
+    url: https://docs.pytorch.org/tutorials/intermediate/pinmem_nonblock.html
+    accessed: "2026-10-23"
+  - title: PyTorch 2.14.0 - Python 3.15 컴파일 지원 범위
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.0
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -32,17 +38,19 @@ def benchmark(size, device, n=100):
     a = torch.randn(size, size, device=device)
     b = torch.randn(size, size, device=device)
 
-    # GPU의 경우 워밍업 필요
+    # 첫 호출의 초기화 비용을 측정에서 제외
+    for _ in range(5):
+        torch.matmul(a, b)
     if device == 'cuda':
         torch.cuda.synchronize()
 
-    start = time.time()
+    start = time.perf_counter()
     for _ in range(n):
         c = torch.matmul(a, b)
     if device == 'cuda':
         torch.cuda.synchronize()  # GPU 연산 완료 대기
 
-    elapsed = time.time() - start
+    elapsed = time.perf_counter() - start
     return elapsed / n * 1000  # ms 단위
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -62,9 +70,9 @@ for size in [32, 256, 1024, 4096]:
 
 | 텐서 크기 | GPU 우위 여부 | 이유 |
 |-----------|-------------|------|
-| 소형 (< 256×256) | CPU가 유리하거나 동등 | GPU 초기화/전송 오버헤드 |
-| 중형 (256~1024) | GPU 점점 유리 | 병렬화 효과 본격화 |
-| 대형 (> 1024) | **GPU 압도적 우위** | 수십~수백 배 빠름 |
+| 소형 연산 | CPU가 유리할 수 있음 | 커널 호출 비용 비중이 큼 |
+| 큰 행렬 연산 | 지원되는 GPU에서 이점 가능 | 자료형·커널·장비에 따라 다름 |
+| 전체 파이프라인 | 전송 포함 별도 측정 필요 | 위 코드는 텐서를 미리 배치하므로 전송 제외 |
 
 ---
 
@@ -93,11 +101,13 @@ loader = DataLoader(
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 for x, y in loader:
-    # non_blocking=True: 전송과 연산을 겹쳐서 실행 (비동기)
+    # non_blocking=True: 각 전송 뒤의 호스트 동기화 대기를 줄임
     x = x.to(device, non_blocking=True)
     y = y.to(device, non_blocking=True)
     # 이후 GPU 연산 ...
 ```
+
+`non_blocking=True`만으로 같은 CUDA stream의 전송과 연산이 동시에 실행되지는 않습니다. 장치에서 겹쳐 실행하려면 pinned 메모리, 별도 stream과 DMA 지원 등의 조건이 필요합니다. 비동기 CPU→GPU 전송 중 원본 pinned 버퍼를 수정하거나, GPU→CPU 복사가 끝나기 전에 CPU 결과를 읽지 마세요. 위 예제는 호스트 대기 감소를 설명하며 실제 중첩을 구현한 코드는 아닙니다.
 
 ### 불필요한 CPU-GPU 왕복 피하기
 
@@ -114,7 +124,7 @@ total_loss = torch.tensor(0.0, device=device)
 for batch in loader:
     x = batch[0].to(device)
     loss = model(x).sum()
-    total_loss += loss            # GPU에서 누적
+    total_loss += loss.detach()   # 그래프를 보관하지 않고 GPU에서 누적
 
 print(total_loss.item())         # 마지막에 한 번만 CPU 동기화
 ```
@@ -127,8 +137,8 @@ print(total_loss.item())         # 마지막에 한 번만 CPU 동기화
 
 ```
 float32: 32비트 — 높은 정밀도, 많은 메모리
-float16: 16비트 — 낮은 정밀도, 절반 메모리, GPU에서 2~3배 빠름
-혼합:    순전파/손실은 float16, 파라미터 업데이트는 float32
+float16: 16비트 — 같은 원소 수의 데이터는 float32의 절반 크기
+혼합:    연산별 dtype 선택, 일반적으로 파라미터는 float32 유지
 ```
 
 ```python
@@ -163,13 +173,13 @@ for step in range(5):
 
 | 항목 | float32 | 혼합 정밀도 (AMP) |
 |------|---------|-----------------|
-| 메모리 사용량 | 기준 | **약 50% 절감** |
-| 학습 속도 | 기준 | **1.5~3배 향상** |
-| 정확도 | 기준 | 거의 동일 |
+| 메모리 사용량 | 기준 | 활성화 등 일부 감소. 전체 50% 절감은 보장하지 않음 |
+| 학습 속도 | 기준 | 하드웨어·연산별 측정 필요 |
+| 정확도 | 기준 | 손실·검증 지표·NaN 여부 확인 |
 | 코드 변경 | — | `autocast` + `GradScaler` 추가 |
 
 <Aside type="tip" title="bfloat16">
-최신 GPU(A100, H100)와 Apple Silicon에서는 `bfloat16` 을 사용할 수 있습니다. float16보다 수치 안정성이 높아 `GradScaler` 없이도 사용 가능합니다.
+지원되는 CUDA GPU에서는 `torch.cuda.is_bf16_supported()`를 확인한 뒤 bfloat16을 선택하세요. CPU·MPS는 백엔드·운영체제·연산별 지원이 다릅니다. bfloat16은 보통 GradScaler 없이 사용하지만, 넓은 표현 범위가 정확도나 수렴을 보장하지는 않습니다.
 ```python
 with autocast("cuda", dtype=torch.bfloat16):
     ...
@@ -180,7 +190,7 @@ with autocast("cuda", dtype=torch.bfloat16):
 
 ## torch.compile() — 모델 컴파일
 
-PyTorch 2.0에서 도입된 `torch.compile()` 은 모델을 컴파일하여 **추가 최적화** 를 적용합니다. 코드 한 줄로 상당한 속도 향상을 얻을 수 있습니다.
+PyTorch 2.0에서 도입된 `torch.compile()` 은 모델을 컴파일하여 **추가 최적화** 를 적용합니다. 초기 컴파일·재컴파일 비용과 그래프 분할이 있으므로 eager 실행과 같은 작업으로 비교하세요. PyTorch 2.14의 Python 3.15·3.15t 지원은 eager 전용이며 `torch.compile`은 지원하지 않습니다.
 
 ```python
 import torch
@@ -203,7 +213,7 @@ x = torch.randn(128, 1024)
 output = compiled_model(x)
 print(output.shape)  # torch.Size([128, 10])
 
-# 이후 실행부터 최적화된 커널 사용 → 빠름
+# 이후에도 입력 shape·코드 변화로 재컴파일될 수 있으므로 측정 필요
 ```
 
 **컴파일 모드 옵션:**
@@ -260,17 +270,17 @@ print(output_ckpt.shape)    # torch.Size([64, 512])
 | 항목 | 일반 순전파 | 그래디언트 체크포인팅 |
 |------|-----------|-------------------|
 | 메모리 | 높음 (모든 활성화값 저장) | **낮음** (일부만 저장) |
-| 계산 시간 | 기준 | **약 30~40% 증가** (재계산 때문) |
+| 계산 시간 | 기준 | 재계산 비용 증가. 비율은 모델·분할 방식에 따라 다름 |
 | 사용 시기 | 메모리 여유 있을 때 | 배치 크기를 늘리고 싶을 때 |
 
 ---
 
 ## 핵심 요약
 
-- GPU는 **대형 텐서** 일수록 압도적으로 빠름 — 소형 연산은 CPU가 나을 수도 있음
+- CPU·GPU 비교는 워밍업·동기화와 데이터 전송 범위를 명시해 측정
 - `pin_memory=True` + `non_blocking=True` 로 CPU-GPU 전송 병목 최소화
-- `autocast` + `GradScaler` 로 혼합 정밀도 학습 — 메모리 50% 절감, 속도 최대 3배
-- `torch.compile()` 로 코드 한 줄 추가만으로 추가 속도 향상
+- AMP는 연산별 정밀도를 선택. 메모리·속도·수렴을 실제 작업에서 확인
+- `torch.compile()`은 지원 환경과 재컴파일 비용을 확인한 뒤 eager와 비교
 - 그래디언트 체크포인팅으로 메모리-속도 트레이드오프 조절
 
 다음 장에서는 실제 학습 루프에서의 텐서 패턴과 전체 커리큘럼을 정리합니다.

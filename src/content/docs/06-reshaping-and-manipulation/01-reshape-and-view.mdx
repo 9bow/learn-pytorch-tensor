@@ -1,10 +1,10 @@
 ---
 title: "reshape와 view"
-description: "PyTorch의 reshape()와 view()의 차이, contiguous 요구사항, -1 자동 추론, flatten()을 학습합니다."
+description: "PyTorch의 reshape()와 view()의 차이, shape·stride 호환 조건, -1 자동 추론, flatten()을 학습합니다."
 sidebar:
   order: 1
 learning_objectives:
-  - "reshape()와 view()의 차이와 contiguous 요구사항을 설명할 수 있다"
+  - "reshape()와 view()의 차이와 shape·stride 호환 조건을 설명할 수 있다"
   - "-1 차원 자동 추론을 활용해 유연하게 형태를 변환할 수 있다"
   - "flatten()으로 텐서를 1D로 변환할 수 있다"
   - "실전에서 형태 변환이 필요한 상황을 인식하고 적절한 함수를 선택할 수 있다"
@@ -21,7 +21,7 @@ import ReshapeVisualizer from '../../../components/learning/ReshapeVisualizer.ts
 
 ## 형태 변환의 기초
 
-텐서의 **형태(shape)** 를 바꾸더라도 원소의 총 개수는 동일해야 합니다. 형태 변환은 데이터를 복사하지 않고 메모리를 재해석하는 방식으로 동작합니다.
+텐서의 **형태(shape)** 를 바꾸더라도 원소의 총 개수는 동일해야 합니다. 형태 변환은 가능하면 메모리를 공유하고, `reshape()`는 필요한 경우 데이터를 복사합니다. 축 순서 교환은 `permute()`·`transpose()`의 역할입니다.
 
 ```python
 import torch
@@ -39,9 +39,9 @@ print(t.reshape(1, 12).shape)   # torch.Size([1, 12])
 
 <ReshapeVisualizer client:load data={[0,1,2,3,4,5,6,7,8,9,10,11]} fromShape={[3, 4]} toShape={[2, 6]} title="reshape(3, 4) → reshape(2, 6)" />
 
-## view() — 메모리 공유, contiguous 필수
+## view() — 메모리 공유, shape·stride 호환 필요
 
-`view()` 는 원본 텐서와 **메모리를 공유** 합니다. 데이터 복사가 없어 매우 빠르지만, 텐서가 **contiguous(연속 메모리)** 상태일 때만 사용할 수 있습니다.
+`view()` 는 원본 텐서와 **메모리를 공유** 합니다. 데이터 복사 없이 요청한 shape를 표현할 수 있어야 합니다. 합치는 축은 `stride[i] = stride[i+1] × size[i+1]` 조건을 만족해야 합니다. contiguous는 충분조건이며, 일부 non-contiguous 텐서도 `view()`가 가능합니다.
 
 ```python
 t = torch.arange(12)
@@ -62,6 +62,15 @@ print(t2_T.is_contiguous())   # False
 # t2_T.view(12)               # RuntimeError!
 ```
 
+non-contiguous여도 다음처럼 합칠 축의 stride가 호환되면 뷰를 만들 수 있습니다.
+
+```python
+s = torch.arange(24).reshape(4, 6)[:, ::2]
+print(s.is_contiguous(), s.stride())  # False (6, 2)
+v = s.view(-1)
+print(v.shape, v.stride())  # torch.Size([12]) (2,)
+```
+
 ## reshape() — 안전한 형태 변환
 
 `reshape()` 는 가능하면 `view()` 처럼 메모리를 공유하고, 불가능하면 자동으로 **데이터를 복사** 해 새 텐서를 반환합니다. 대부분의 상황에서 `reshape()` 가 더 안전합니다.
@@ -74,7 +83,7 @@ t_T = t.T   # non-contiguous
 r = t_T.reshape(12)    # 내부적으로 복사 후 변환
 print(r.shape)          # torch.Size([12])
 
-# view: non-contiguous에서 실패
+# view: 이 전치를 1D로 합치는 stride 조건이 맞지 않아 실패
 # t_T.view(12)          # RuntimeError!
 
 # contiguous()로 명시적 복사 후 view 사용
@@ -171,12 +180,12 @@ t2 = t.reshape(16, 2)    # 배치 16, 특성 2
 ```
 
 :::note[선수 지식]
-`view()` 의 contiguous 요구사항을 이해하려면 [메모리 레이아웃](/learn-pytorch-tensor/03-attributes-and-dtypes/04-memory-layout/)을 먼저 학습하세요.
+`view()`의 shape·stride 조건을 이해하려면 [메모리 레이아웃](/learn-pytorch-tensor/03-attributes-and-dtypes/04-memory-layout/)을 먼저 학습하세요.
 :::
 
 <Aside type="tip" title="핵심 정리">
-- `view()` 는 빠르지만 contiguous 텐서에서만 동작합니다
-- `reshape()` 는 contiguous 여부와 관계없이 항상 동작합니다 (필요 시 복사)
+- `view()`는 메모리를 공유하며, 요청한 shape와 stride가 호환되어야 합니다
+- `reshape()`는 유효한 원소 수·shape라면 non-contiguous 입력도 처리합니다. 공유 여부에 의존하지 마세요
 - `-1` 을 사용하면 하나의 차원을 자동으로 계산할 수 있습니다
 - `flatten()` 은 `reshape(-1)` 보다 의도가 명확하고 부분 flatten도 지원합니다
 </Aside>

@@ -4,12 +4,12 @@
     "question": "requires_grad=True로 설정된 텐서의 의미는?",
     "options": [
       "텐서가 GPU에서만 실행된다",
-      "해당 텐서에 관한 모든 연산이 계산 그래프에 추적되어 역전파 시 그래디언트가 계산된다",
+      "기본 grad 모드에서 해당 텐서의 미분 가능한 연산을 추적하도록 요청한다",
       "텐서가 자동으로 학습률에 따라 업데이트된다",
       "텐서의 값이 변경 불가능해진다"
     ],
     "answer": 1,
-    "explanation": "requires_grad=True는 해당 텐서를 포함하는 모든 연산을 계산 그래프(computation graph)에 기록하도록 합니다. .backward() 호출 시 이 그래프를 따라 체인룰로 그래디언트가 계산되어 .grad 속성에 저장됩니다."
+    "explanation": "requires_grad=True는 기본 grad 모드의 미분 가능한 연산을 추적하게 합니다. no_grad나 inference_mode, 비교 연산에는 같은 규칙이 적용되지 않습니다. backward 후 기본적으로 도달 가능한 leaf의 .grad에 누적되며 파라미터 갱신은 optimizer.step()의 역할입니다."
   },
   {
     "id": "q2",
@@ -21,7 +21,7 @@
       "tensor(2.0)"
     ],
     "answer": 1,
-    "explanation": "y = x²이면 dy/dx = 2x입니다. x=3.0일 때 그래디언트는 2×3=6.0입니다. backward()는 스칼라 출력에서 역전파를 수행하여 각 requires_grad=True 텐서의 .grad에 값을 누적합니다."
+    "explanation": "y=x²이므로 dy/dx=2x이며 x=3에서 6입니다. 기본 backward는 도달 가능한 requires_grad=True leaf의 .grad에 누적합니다. 중간 non-leaf의 grad를 저장하려면 retain_grad를 사용합니다."
   },
   {
     "id": "q3",
@@ -45,7 +45,7 @@
       "배치 정규화와 드롭아웃을 비활성화한다"
     ],
     "answer": 1,
-    "explanation": "with torch.no_grad():는 autograd 엔진을 비활성화하여 중간 활성값을 저장하지 않습니다. 추론(inference) 시 그래디언트가 필요 없으므로 메모리를 절약하고 약 50% 속도 향상이 가능합니다. 배치 정규화/드롭아웃 동작 변경은 model.eval()의 역할입니다."
+    "explanation": "no_grad는 블록에서 역전파 그래프 기록을 비활성화하므로 관련 중간값 보관과 메모리 비용을 줄일 수 있습니다. 일정한 속도 향상률은 보장하지 않습니다. 파라미터를 불변으로 만들거나 model.eval()을 자동 호출하지 않습니다."
   },
   {
     "id": "q5",
@@ -61,7 +61,7 @@
   },
   {
     "id": "q6",
-    "question": "CPU 텐서와 GPU 텐서를 직접 연산하면 어떻게 되는가?",
+    "question": "CPU의 shape (3,) 텐서와 CUDA의 shape (3,) 텐서를 직접 더하면 어떻게 되는가?",
     "options": [
       "자동으로 GPU로 이동되어 연산이 수행된다",
       "RuntimeError가 발생한다 - 같은 device에 있어야 한다",
@@ -69,7 +69,7 @@
       "느리지만 정상 동작한다"
     ],
     "answer": 1,
-    "explanation": "PyTorch는 서로 다른 device에 있는 텐서 간의 연산을 허용하지 않습니다. RuntimeError: Expected all tensors to be on the same device가 발생합니다. 연산 전에 모든 텐서를 동일한 device로 이동해야 합니다."
+    "explanation": "일반 비스칼라 CPU·CUDA 텐서를 직접 더하면 device 불일치 오류가 납니다. 연산 전에 device를 맞춥니다. CPU의 0D 스칼라가 일부 GPU 연산에 자동 전달되는 예외와 구분합니다."
   },
   {
     "id": "q7",
@@ -105,7 +105,7 @@
       "가능한 경우 in-place 연산 사용"
     ],
     "answer": 2,
-    "explanation": "float64는 float32의 2배 메모리를 사용합니다. 딥러닝에서 float32로도 충분하며, 혼합 정밀도(float16/bfloat16)를 사용하면 메모리를 절반으로 줄일 수 있습니다. no_grad(), empty_cache(), in-place 연산은 모두 메모리 절약에 도움됩니다."
+    "explanation": "같은 shape의 float64 데이터는 float32의 두 배 크기입니다. AMP는 일부 연산·활성화의 메모리를 줄일 수 있지만 전체 50% 절감을 보장하지 않습니다. empty_cache는 사용하지 않는 캐시만 반환하며 살아 있는 텐서·그래프를 해제하지 않습니다. in-place는 미분과 메모리 공유 조건을 먼저 확인합니다."
   },
   {
     "id": "q10",
@@ -117,19 +117,19 @@
       "GPU에서 CPU로 데이터를 이동한다"
     ],
     "answer": 1,
-    "explanation": "PyTorch는 효율을 위해 해제된 GPU 메모리를 OS에 즉시 반환하지 않고 캐시합니다. torch.cuda.empty_cache()는 이 캐시를 OS에 반환합니다. 단, 현재 사용 중인 메모리는 해제하지 않으며, del로 텐서를 삭제한 후 호출해야 효과가 있습니다."
+    "explanation": "empty_cache는 사용하지 않는 할당기 캐시를 다른 GPU 프로그램에서 쓸 수 있도록 반환합니다. 사용 중인 텐서는 해제하지 않으며 PyTorch가 재사용할 수 있는 메모리를 새로 늘리지 않습니다. 텐서의 다른 참조나 계산 그래프가 남으면 del만으로 해제되지 않을 수 있습니다."
   },
   {
     "id": "q11",
     "question": "torch.autograd.grad()와 .backward()의 차이는?",
     "options": [
-      "backward()는 스칼라에만 사용 가능하고 .grad에 저장하는 반면, autograd.grad()는 특정 입력에 대한 그래디언트를 직접 반환한다",
-      "autograd.grad()는 GPU에서만 동작한다",
-      "두 함수는 동일한 결과를 낸다",
-      "backward()는 고차 미분에 사용하고, autograd.grad()는 1차 미분에만 사용한다"
+      "backward는 기본적으로 leaf의 .grad에 누적하고 autograd.grad는 지정 입력의 그래디언트를 직접 반환한다",
+      "autograd.grad는 GPU에서만 동작한다",
+      "두 함수는 항상 같은 .grad 부작용을 낸다",
+      "backward는 고차 미분에 사용하고 autograd.grad는 1차 미분에만 사용한다"
     ],
     "answer": 0,
-    "explanation": "backward()는 계산 그래프 전체를 역전파하여 모든 leaf 텐서의 .grad를 업데이트합니다. torch.autograd.grad(outputs, inputs)는 특정 입출력 쌍에 대한 그래디언트를 직접 반환하며, create_graph=True로 고차 미분도 지원합니다. 메타러닝(MAML 등)에서 유용합니다."
+    "explanation": "backward는 기본적으로 도달 가능한 leaf의 .grad에 누적합니다. autograd.grad는 지정한 입력에 대한 결과를 반환하며 그 입력의 .grad에 누적하지 않습니다. 둘 다 비스칼라 출력에 시작 그래디언트를 전달할 수 있고 create_graph로 고차 미분을 구성할 수 있습니다."
   },
   {
     "id": "q12",

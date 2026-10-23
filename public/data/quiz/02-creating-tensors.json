@@ -4,12 +4,12 @@
     "question": "torch.tensor()와 torch.Tensor()의 차이점으로 옳은 것은?",
     "options": [
       "두 함수는 완전히 동일하다",
-      "torch.tensor()는 데이터를 복사하고 dtype을 추론하지만, torch.Tensor()는 torch.FloatTensor를 반환하는 클래스 생성자다",
+      "torch.tensor()는 데이터를 복사하고 dtype을 추론하며, torch.Tensor()는 기본 부동소수점 타입을 쓰는 레거시 생성자다",
       "torch.Tensor()가 항상 더 빠르다",
       "torch.tensor()는 GPU 텐서만 생성한다"
     ],
     "answer": 1,
-    "explanation": "torch.tensor()는 함수로서 입력 데이터를 복사하고 dtype을 자동 추론합니다. torch.Tensor()는 클래스 생성자로 기본적으로 float32 타입(FloatTensor)을 반환합니다. 일반적으로 torch.tensor()를 사용하는 것이 권장됩니다."
+    "explanation": "torch.tensor()는 입력 데이터를 복사하고 dtype을 추론합니다. torch.Tensor([1, 2])는 레거시 생성자로 기본 부동소수점 dtype을 사용합니다. 기본 설정은 float32이지만 set_default_dtype으로 바뀔 수 있습니다. 데이터 복사는 torch.tensor(), 빈 버퍼는 torch.empty()처럼 의도가 분명한 함수를 사용합니다."
   },
   {
     "id": "q2",
@@ -85,15 +85,15 @@
   },
   {
     "id": "q8",
-    "question": "특정 텐서와 동일한 shape과 dtype을 가진 0 텐서를 만들기 위한 올바른 방법은?",
+    "question": "임의의 정수·실수 텐서 t와 같은 shape·dtype·device의 0 텐서를 명시적으로 만드는 함수는?",
     "options": [
       "torch.zeros(t.shape)",
       "torch.zeros_like(t)",
       "t * 0",
-      "위의 모두 가능하지만 zeros_like가 가장 명확하다"
+      "위 세 방법은 모든 입력에서 동일하다"
     ],
-    "answer": 3,
-    "explanation": "세 방법 모두 0 텐서를 만들 수 있지만 미묘한 차이가 있습니다. torch.zeros_like(t)는 shape, dtype, device를 모두 복사합니다. torch.zeros(t.shape)는 shape만 맞추고 기본 dtype(float32)을 사용합니다. t * 0은 dtype을 유지하지만 연산 비용이 있습니다. zeros_like가 가장 의도가 명확합니다."
+    "answer": 1,
+    "explanation": "zeros_like(t)는 기본적으로 shape·dtype·device를 따릅니다. zeros(t.shape)는 dtype·device를 생략하면 기본값을 사용합니다. t * 0은 NaN·inf를 0으로 만들지 못하며 그래디언트 연결도 유지합니다. zeros_like의 requires_grad 기본값은 False입니다."
   },
   {
     "id": "q9",
@@ -105,7 +105,7 @@
       "torch.fixed_rand(3, 3, seed=42)"
     ],
     "answer": 1,
-    "explanation": "torch.manual_seed(n)으로 시드를 설정한 후 랜덤 함수를 호출하면 항상 동일한 결과를 얻을 수 있습니다. seed는 torch.rand()의 인자로 직접 전달하는 방식이 아닙니다."
+    "explanation": "같은 버전·device·호출 순서에서 manual_seed 후 난수를 생성하면 같은 시퀀스를 재현할 수 있습니다. CPU/GPU 간 또는 다른 릴리스·플랫폼 간 일치는 보장하지 않습니다. 전체 학습의 재현성에는 다른 난수 생성기와 비결정적 연산도 통제해야 합니다."
   },
   {
     "id": "q10",

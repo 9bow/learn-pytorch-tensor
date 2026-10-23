@@ -36,7 +36,6 @@ m = torch.tensor([[1, 2, 3],
 t = torch.zeros(2, 3, 4)
 
 print(v.shape)  # torch.Size([5])
-print(m.shape)  # torch.Size([3, 3])  -- 잘못된 예, 아래 수정
 print(m.shape)  # torch.Size([2, 3])
 print(t.shape)  # torch.Size([2, 3, 4])
 ```
@@ -93,7 +92,7 @@ print(x.size(-1))   # 64
 ```
 
 <Aside type="tip">
-음수 인덱스를 활용하면 차원 수에 관계없이 마지막 차원에 접근할 수 있습니다. 예를 들어 `x.shape[-1]` 은 항상 마지막(가장 안쪽) 차원의 크기를 반환합니다.
+음수 인덱스를 활용하면 차원 수에 관계없이 마지막 차원에 접근할 수 있습니다. 예를 들어 `x.shape[-1]` 은 축이 하나 이상인 텐서의 마지막 차원 크기를 반환합니다. 스칼라의 shape는 비어 있으므로 사용할 수 없습니다.
 </Aside>
 
 ## numel() — 전체 원소 수

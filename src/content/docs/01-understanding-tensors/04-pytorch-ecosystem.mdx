@@ -13,6 +13,15 @@ references:
     url: https://pytorch.org/get-started/locally/
   - title: PyTorch 공식 튜토리얼 - 빠른 시작
     url: https://pytorch.org/tutorials/beginner/basics/quickstart_tutorial.html
+  - title: PyTorch 2.14.1 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.1
+    accessed: "2026-10-23"
+  - title: PyTorch 2.14.0 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.0
+    accessed: "2026-10-23"
+  - title: TorchText 유지보수 상태
+    url: https://github.com/pytorch/text
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -128,6 +137,8 @@ import torch.optim as optim
 optimizer = optim.SGD(model.parameters(), lr=0.01)
 
 optimizer.zero_grad()   # 이전 그레디언트 초기화
+prediction = model(torch.tensor([[1.0, 2.0]]))
+loss = loss_fn(prediction, torch.tensor([[1.0]]))  # 모델과 연결된 손실
 loss.backward()         # 역전파: 각 파라미터의 그레디언트 계산
 optimizer.step()        # 파라미터 텐서 업데이트
 ```
@@ -135,6 +146,10 @@ optimizer.step()        # 파라미터 텐서 업데이트
 ---
 
 ## PyTorch 설치 가이드
+
+2026년 10월 23일 확인 기준 최신 안정 릴리스는 **PyTorch 2.14.1**입니다. 2.14.0 이후 MPS의 SVD·최소제곱 정확성 문제와 CUDA 바이너리 관련 수정이 포함됩니다. 새 환경은 패치 릴리스와 해당 플랫폼의 설치 조합을 함께 확인하세요.
+
+2.14는 Python 3.15·3.15t용 바이너리를 제공하지만, 해당 Python 버전의 `torch.compile`은 지원하지 않습니다. eager 실행과 컴파일 지원은 별개입니다. 이 교재의 일반 텐서 예제는 널리 쓰이는 API를 사용하고, 2.14에서 달라진 동작에는 버전을 표시합니다.
 
 <Aside type="tip" title="정확한 설치 명령어">
 PyTorch 휠이 지원하는 Python·CUDA·ROCm 조합은 릴리스마다 달라집니다. 오래된 CUDA 버전을 고정한 명령을 복사하지 말고, [공식 설치 선택기](https://pytorch.org/get-started/locally/)에서 Stable, 운영체제, 패키지 관리자, 컴퓨트 플랫폼을 선택해 현재 명령을 생성하세요. 설치 전 NVIDIA 드라이버와 운영체제 요구사항도 함께 확인합니다.
@@ -165,6 +180,8 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
+torch.manual_seed(42)
+
 # 1. 데이터 준비 — 텐서로
 X = torch.tensor([[1.0], [2.0], [3.0], [4.0]])   # shape: (4, 1)
 y = torch.tensor([[2.0], [4.0], [6.0], [8.0]])   # y = 2x
@@ -177,7 +194,7 @@ loss_fn = nn.MSELoss()
 optimizer = optim.SGD(model.parameters(), lr=0.01)
 
 # 4. 학습 루프 — 텐서가 계속 흐름
-for epoch in range(100):
+for epoch in range(2000):
     # 순전파
     prediction = model(X)              # 텐서 → 텐서
     loss = loss_fn(prediction, y)      # 스칼라 텐서
@@ -187,7 +204,7 @@ for epoch in range(100):
     loss.backward()
     optimizer.step()
 
-    if (epoch + 1) % 20 == 0:
+    if (epoch + 1) % 500 == 0:
         print(f"Epoch {epoch+1:3d} | Loss: {loss.item():.6f}")
 
 # 5. 결과 확인
@@ -198,18 +215,7 @@ with torch.no_grad():
     print(f"학습된 bias  : {model.bias.item():.4f}")     # ≈ 0.0
 ```
 
-예상 출력:
-```
-Epoch  20 | Loss: 0.123456
-Epoch  40 | Loss: 0.045678
-Epoch  60 | Loss: 0.016789
-Epoch  80 | Loss: 0.006123
-Epoch 100 | Loss: 0.002234
-
-5에 대한 예측: 9.9821
-학습된 weight: 1.9956
-학습된 bias  : 0.0134
-```
+손실이 줄고, 예측은 10, weight는 2, bias는 0에 가까워집니다. 마지막 소수 자리는 버전과 실행 환경에 따라 달라질 수 있습니다.
 
 <Aside type="note" title="torch.no_grad()">
 추론(inference) 단계에서는 그레디언트를 계산할 필요가 없습니다. `torch.no_grad()` 컨텍스트 안에서 실행하면 메모리를 절약하고 속도를 높일 수 있습니다.
@@ -223,7 +229,7 @@ Epoch 100 | Loss: 0.002234
 |------------|------|---------------|
 | **torchvision** | 이미지 처리, 사전학습 모델 | 이미지 → (C, H, W) 텐서 |
 | **torchaudio** | 오디오 처리 | 오디오 → (채널, 시간) 텐서 |
-| **torchtext** | 텍스트 처리 | 토큰 → (배치, 시퀀스) 텐서 |
+| **torchtext (개발 종료)** | 과거 텍스트 처리 도구 | 0.18이 마지막 안정 버전이며 새 PyTorch 환경과 호환 확인 필요 |
 | **torch.nn** | 신경망 레이어 | 텐서 → 텐서 변환 |
 | **torch.optim** | 최적화 알고리즘 | 파라미터 텐서 업데이트 |
 

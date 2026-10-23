@@ -108,20 +108,20 @@ print(f"in-place:     {time.time() - start:.3f}초")
 
 | 상황 | 권장 방식 |
 |------|----------|
-| autograd 사용 중 | **out-of-place** 필수 |
+| autograd 사용 중 | out-of-place를 기본으로 선택 |
 | 메모리가 병목인 추론 코드 | in-place 고려 |
 | 일반적인 학습 코드 | out-of-place (안전) |
 | 버퍼 초기화 (`zero_()`) | in-place 적합 |
 
 <Aside type="danger" title="autograd와 in-place">
-`requires_grad=True` 인 텐서에 in-place 연산을 사용하면 `RuntimeError` 가 발생합니다. 학습 코드에서는 항상 out-of-place를 사용하세요.
+grad 모드에서 그래디언트가 필요한 leaf 텐서를 직접 수정하면 즉시 오류가 납니다. 중간 텐서도 역전파에 필요한 값을 덮어쓰면 오류가 날 수 있습니다. 학습에서는 out-of-place를 기본으로 선택하세요. 옵티마이저의 파라미터 갱신처럼 `no_grad()` 안의 의도적인 수정과 구분합니다.
 </Aside>
 
 ---
 
 ## 벡터화의 중요성
 
-Python for 루프는 PyTorch 텐서 연산에 비해 수십~수백 배 느립니다.
+벡터화는 원소마다 반복하는 Python 호출을 줄입니다. 속도 차이는 입력 크기와 실행 환경에서 측정하세요.
 
 ```python
 import torch
@@ -146,13 +146,14 @@ vec_time = time.time() - start
 print(f"for 루프:  {loop_time:.3f}초")
 print(f"벡터화:    {vec_time:.4f}초")
 print(f"속도 향상: {loop_time / vec_time:.0f}배")
-# 일반적으로 100~500배 빠름
+# 실제 속도 비율은 실행 환경에 따라 다름
 ```
 
 벡터화 변환 패턴:
 
 ```python
 # 나쁜 예: for 루프로 조건부 처리
+scores = torch.tensor([0.2, 0.7, 0.9])
 result = torch.zeros_like(scores)
 for i in range(len(scores)):
     if scores[i] > 0.5:
@@ -199,11 +200,12 @@ if torch.eq(a, b).all():   # 올바른 사용
 
 ```python
 # 나쁜 예
-result = torch.tensor([0.1]) + torch.tensor([0.2])
-print(result == 0.3)              # tensor([False]) — 오차 때문
+result = torch.tensor([0.1], dtype=torch.float64) + 0.2
+expected = torch.tensor([0.3], dtype=torch.float64)
+print(result == expected)  # tensor([False]) — 이 float64 예제의 반올림 오차
 
 # 좋은 예
-print(torch.allclose(result, torch.tensor([0.3])))   # True
+print(torch.allclose(result, expected))   # True
 ```
 
 ### 4. dim 파라미터 방향 혼동

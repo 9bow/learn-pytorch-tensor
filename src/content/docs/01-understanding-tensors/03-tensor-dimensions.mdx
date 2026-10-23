@@ -25,7 +25,7 @@ import TensorVisualizer from '../../../components/learning/TensorVisualizer.tsx'
 | 용어 | 의미 | PyTorch 속성 |
 |------|------|--------------|
 | **차원 (Dimension)** | 텐서가 뻗어있는 방향의 수 | `tensor.ndim` |
-| **랭크 (Rank)** | 차원과 동일한 개념 | `tensor.ndim` |
+| **랭크 (Rank)** | 이 문맥에서는 축의 수. 행렬의 선형대수 랭크와는 다름 | `tensor.ndim` |
 | **축 (Axis)** | 각 차원을 지칭하는 번호 (0부터 시작) | 연산의 `dim=` 인자 |
 | **형태 (Shape)** | 각 차원의 크기 | `tensor.shape` |
 | **원소 수 (Numel)** | 전체 원소의 개수 | `tensor.numel()` |
@@ -91,7 +91,7 @@ print(t.sum(dim=1))   # tensor([ 6., 15.])
 각 차원의 텐서가 실제로 어떤 구조인지 직접 확인해보세요.
 
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', margin: '1rem 0' }}>
-  <TensorVisualizer client:load data={[5]} title="0D 스칼라 — shape: ()" />
+  <TensorVisualizer client:load data={5} title="0D 스칼라 — shape: ()" />
   <TensorVisualizer client:load data={[1, 2, 3, 4, 5]} title="1D 벡터 — shape: (5,)" />
   <TensorVisualizer client:load data={[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]} title="2D 행렬 — shape: (4, 3)" />
   <TensorVisualizer client:load data={[[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]], [[13, 14, 15, 16], [17, 18, 19, 20], [21, 22, 23, 24]]]} title="3D 텐서 — shape: (2, 3, 4)" />
@@ -103,7 +103,7 @@ print(t.sum(dim=1))   # tensor([ 6., 15.])
 1D (벡터):      [● ● ● ● ●]                 shape: (5,)
                  ←── 축 0 ──→
 
-2D (행렬):      [● ● ●]   ← 축 1 →         shape: (3, 4)
+2D (행렬):      [● ● ●]   ← 축 1 →         shape: (4, 3)
                 [● ● ●]
                 [● ● ●]
                 [● ● ●]

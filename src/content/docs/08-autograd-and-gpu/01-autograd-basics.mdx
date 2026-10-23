@@ -46,7 +46,7 @@ $$
 
 ## requires_grad=True 설정
 
-텐서를 생성할 때 `requires_grad=True` 를 지정하면, 해당 텐서를 사용하는 모든 연산이 추적됩니다.
+텐서를 생성할 때 `requires_grad=True` 를 지정하면, 기본 grad 모드에서 미분 가능한 연산이 추적됩니다. 정수·불리언 텐서는 그래디언트를 요구할 수 없으며, 비교 연산이나 `no_grad()` 안의 계산은 같은 방식으로 추적되지 않습니다.
 
 ```python
 import torch
@@ -139,7 +139,7 @@ TensorFlow 1.x의 정적 그래프와 달리, PyTorch는 실행할 때마다 그
 
 ## .backward()로 그래디언트 계산
 
-스칼라 텐서에 `.backward()` 를 호출하면 계산 그래프를 역으로 순회하며 모든 `requires_grad=True` 텐서의 `.grad` 를 채웁니다.
+스칼라 텐서에 `.backward()` 를 호출하면 계산 그래프를 역으로 순회하며 기본적으로 도달 가능한 `requires_grad=True` leaf 텐서의 `.grad`에 누적합니다. 원소가 여러 개인 출력은 `backward(gradient=...)`에 같은 shape의 시작 그래디언트를 전달할 수 있습니다.
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)
@@ -183,7 +183,7 @@ z = y ** 2   # 스칼라
 
 z.backward()
 
-print(f"x.grad = {x.grad}")  # tensor(24.) — x=2: dz/dx = 6x·3 = 12·2 = 24
+print(f"x.grad = {x.grad}")  # tensor(36.) — z=(3x)²=9x², dz/dx=18x=36
 print(f"y.grad = {y.grad}")  # None — 중간 노드는 기본적으로 저장 안 됨
 
 # 중간 노드 그래디언트가 필요하면 retain_grad() 사용

@@ -18,7 +18,19 @@ references:
     url: https://pytorch.org/docs/stable/generated/torch.from_numpy.html
   - title: PyTorch 직렬화 보안 문서
     url: https://pytorch.org/docs/stable/notes/serialization.html
-    accessed: "2026-07-24"
+    accessed: "2026-10-23"
+  - title: torchvision v2 변환 입문
+    url: https://docs.pytorch.org/vision/stable/auto_examples/transforms/plot_transforms_getting_started.html
+    accessed: "2026-10-23"
+  - title: TorchCodec 이미지 마이그레이션
+    url: https://meta-pytorch.org/torchcodec/stable/generated_examples/migration/torchvision_migration.html
+    accessed: "2026-10-23"
+  - title: TorchCodec decode_image
+    url: https://meta-pytorch.org/torchcodec/stable/generated/torchcodec.decoders.decode_image.html
+    accessed: "2026-10-23"
+  - title: StandardScaler 분산 정의
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html
+    accessed: "2026-10-23"
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -87,14 +99,17 @@ print(t_f32.dtype)   # torch.float32
 
 이미지 파일(PNG, JPEG 등)을 텐서로 변환할 때는 `torchvision.transforms`를 사용합니다.
 
+새 코드는 `torchvision.transforms.v2`에서 이미지 변환과 dtype·값 범위 변환을 분리합니다. 아래는 RGB uint8 이미지 기준입니다. 기존 v1 `ToTensor()`는 호환 코드에서 볼 수 있지만, v2의 대체 경로는 `ToImage()`와 `ToDtype(..., scale=True)`입니다.
+
 ```python
 from PIL import Image
-import torchvision.transforms as T
+from torchvision.transforms import v2 as T
 
 # 기본 변환 파이프라인
 transform = T.Compose([
     T.Resize((224, 224)),        # 크기 조정
-    T.ToTensor(),                # PIL Image → 텐서 (C, H, W), 값 범위 [0, 1]
+    T.ToImage(),                 # PIL Image → 이미지 텐서 (C, H, W)
+    T.ToDtype(torch.float32, scale=True),  # uint8 [0, 255] → float32 [0, 1]
     T.Normalize(
         mean=[0.485, 0.456, 0.406],   # ImageNet 평균
         std=[0.229, 0.224, 0.225]     # ImageNet 표준편차
@@ -111,10 +126,10 @@ print(tensor.min())    # 정규화 후 음수 가능
 print(tensor.max())    # 정규화 후 1 초과 가능
 ```
 
-### ToTensor()가 하는 일
+### 이미지 변환과 값 범위 변환 구분
 
 ```python
-# ToTensor()는 세 가지를 한꺼번에 수행
+# 기존 v1 ToTensor()가 RGB uint8 이미지에 수행하던 작업
 # 1. PIL Image (H, W, C) → Tensor (C, H, W)  ← 축 순서 변환
 # 2. uint8 [0, 255] → float32 [0.0, 1.0]     ← 값 범위 정규화
 # 3. numpy array도 동일하게 변환
@@ -128,13 +143,15 @@ tensor_manual = tensor_manual.permute(2, 0, 1)      # (C, H, W)
 tensor_manual = tensor_manual.float() / 255.0       # [0, 1]
 ```
 
-### torchvision.io로 직접 로드
+### TorchCodec으로 직접 로드
+
+torchvision 0.29부터 이미지 코덱 API는 deprecated 상태이며 TorchCodec으로 이전합니다. 아래 예제는 이미지 디코딩을 제공하는 TorchCodec 0.16 이상을 설치한 환경용입니다. PyTorch·Python·플랫폼 호환표를 먼저 확인하세요. 변환만 배우려면 위 PIL 경로로 진행할 수 있습니다.
 
 ```python
-import torchvision.io as tvio
+from torchcodec.decoders import decode_image
 
 # 이미지를 바로 텐서로 로드
-tensor = tvio.read_image("photo.jpg")   # (C, H, W), uint8
+tensor = decode_image("photo.jpg", mode="RGB", output_dtype=torch.uint8)   # (C, H, W), uint8
 print(tensor.shape)    # torch.Size([3, 480, 640])
 print(tensor.dtype)    # torch.uint8
 
@@ -143,7 +160,7 @@ tensor_f = tensor.float() / 255.0
 ```
 
 <Aside type="tip" title="배치 처리">
-단일 이미지 텐서는 `(C, H, W)` 형태이지만, 모델에 입력할 때는 `(1, C, H, W)` 형태의 배치가 필요합니다. `tensor.unsqueeze(0)`으로 배치 차원을 추가하세요.
+위 JPEG 예제는 `(C, H, W)`를 반환합니다. TorchCodec의 애니메이션·다중 이미지 형식은 `(N, C, H, W)`를 반환할 수 있습니다. 단일 이미지 텐서는 `(C, H, W)` 형태이지만, 모델에 입력할 때는 `(1, C, H, W)` 형태의 배치가 필요합니다. `tensor.unsqueeze(0)`으로 배치 차원을 추가하세요.
 </Aside>
 
 ---
@@ -157,7 +174,7 @@ import pandas as pd
 import torch
 
 # CSV 파일 로드
-df = pd.read_csv("data.csv")
+# df = pd.read_csv("data.csv")  # 실제 CSV 파일이 있을 때 사용
 
 # 예시 DataFrame
 df = pd.DataFrame({
@@ -192,8 +209,10 @@ X_scaled = scaler.fit_transform(df[["age", "salary", "score"]].values)
 
 X_tensor = torch.tensor(X_scaled, dtype=torch.float32)
 print(X_tensor.mean(dim=0))   # ≈ [0., 0., 0.]  ← 정규화 확인
-print(X_tensor.std(dim=0))    # ≈ [1., 1., 1.]
+print(X_tensor.std(dim=0, correction=0))  # ≈ [1., 1., 1.]
 ```
+
+`StandardScaler`는 분모 n인 분산을 사용하므로 위 검사는 `correction=0`으로 맞춥니다. 실제 학습에서는 훈련 데이터에만 `fit`하고 검증·테스트에는 `transform`만 적용해 데이터 누출을 막습니다.
 
 ---
 
@@ -209,7 +228,7 @@ data = torch.randn(100, 10)
 torch.save(data, "data.pt")
 
 # 텐서 로드
-loaded = torch.load("data.pt")
+loaded = torch.load("data.pt", weights_only=True)
 print(loaded.shape)   # torch.Size([100, 10])
 print(torch.allclose(data, loaded))   # True
 ```
@@ -258,7 +277,7 @@ def save_checkpoint(model, optimizer, epoch, loss, path):
 
 # 로드
 def load_checkpoint(model, optimizer, path):
-    ckpt = torch.load(path, weights_only=False)
+    ckpt = torch.load(path, weights_only=True)
     model.load_state_dict(ckpt["model_state_dict"])
     optimizer.load_state_dict(ckpt["optimizer_state_dict"])
     return ckpt["epoch"], ckpt["loss"]
@@ -276,8 +295,8 @@ print(f"재개 지점: epoch {epoch}, loss {loss:.4f}")
 | 데이터 소스 | 변환 방법 | 핵심 주의사항 |
 |-------------|-----------|---------------|
 | NumPy array | `torch.from_numpy()` 또는 `torch.tensor()` | from_numpy는 메모리 공유 |
-| PIL Image | `T.ToTensor()` | (H,W,C) → (C,H,W), [0,255] → [0,1] |
-| torchvision.io | `tvio.read_image()` | uint8 반환, /255 필요 |
+| PIL Image | `v2.ToImage()` + `v2.ToDtype(..., scale=True)` | RGB uint8를 (C,H,W), float32 [0,1]로 변환 |
+| TorchCodec | `decode_image()` | 위 JPEG 예제는 RGB uint8. 고비트·다중 이미지 조건 확인 |
 | pandas DataFrame | `.values` → `torch.tensor()` | dtype 명시 권장 |
 | 파일 (저장) | `torch.save(obj, path)` | 딕셔너리로 묶어 저장 |
 | 파일 (로드) | `torch.load(path)` | weights_only 설정 확인 |
@@ -291,9 +310,9 @@ NumPy와 PyTorch 텐서의 유사점, 차이점, 메모리 공유 동작을 더 
 ## 핵심 요약
 
 - NumPy → 텐서: `from_numpy()` (공유) vs `torch.tensor()` (복사)
-- 이미지 → 텐서: `T.ToTensor()`로 (C,H,W) float32 [0,1] 변환
+- 이미지 → 텐서: v2에서 이미지 변환과 dtype·범위 변환을 분리
 - pandas → 텐서: `.values`로 numpy 추출 후 `torch.tensor()`
-- 저장: `torch.save()`, 로드: `torch.load(weights_only=False)`
+- 텐서·일반 state_dict 저장: `torch.save()`, 로드: `torch.load(weights_only=True)`
 - 체크포인트는 딕셔너리로 여러 상태를 묶어 한 파일에 저장
 
 ---

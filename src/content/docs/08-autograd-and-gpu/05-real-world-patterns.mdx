@@ -148,10 +148,11 @@ print(f"검증 정확도: {acc:.2%}")
 
 ## torch.inference_mode() — 최적화된 추론 모드
 
-`torch.no_grad()` 보다 더 엄격한 버전으로, 추론 전용 코드에서 더 빠릅니다.
+`torch.no_grad()`에 더해 뷰 추적과 버전 카운터 갱신을 생략합니다. 추론 전용 경로에서 이점이 있을 수 있지만 실제 성능은 측정해야 합니다. `model.eval()`은 별도로 호출해야 합니다.
 
 ```python
 # no_grad vs inference_mode 비교
+model.eval()
 x = torch.randn(32, 784).to(device)
 
 # no_grad: 그래디언트 추적만 비활성화
@@ -163,7 +164,7 @@ with torch.no_grad():
 with torch.inference_mode():
     out2 = model(x)
     print(out2.requires_grad)   # False
-    # out2를 requires_grad=True 텐서 연산에 쓰면 오류 — 완전한 분리
+    # out2를 이후 autograd가 저장해야 하는 계산에 재사용하지 않음. 필요하면 블록 밖에서 clone
 
 # 데코레이터 방식도 지원
 @torch.inference_mode()
@@ -188,7 +189,7 @@ print("모델 저장 완료")
 
 # 로드: 동일한 구조의 모델에 파라미터 적용
 loaded_model = SimpleClassifier(784, 256, 10)
-loaded_model.load_state_dict(torch.load(save_path, map_location='cpu'))
+loaded_model.load_state_dict(torch.load(save_path, map_location='cpu', weights_only=True))
 loaded_model.to(device)
 loaded_model.eval()
 print("모델 로드 완료")
@@ -214,7 +215,7 @@ checkpoint = {
 torch.save(checkpoint, '/tmp/checkpoint.pth')
 
 # 체크포인트에서 학습 재개
-ckpt = torch.load('/tmp/checkpoint.pth', map_location=device)
+ckpt = torch.load('/tmp/checkpoint.pth', map_location=device, weights_only=True)
 model.load_state_dict(ckpt['model_state_dict'])
 optimizer.load_state_dict(ckpt['optimizer_state_dict'])
 start_epoch = ckpt['epoch']
@@ -263,7 +264,7 @@ PyTorch 텐서의 기초를 마쳤다면 다음 주제로 나아갈 수 있습�
 :::
 
 <Aside type="tip" title="학습 조언">
-이 강좌에서 배운 텐서 조작 능력이 모든 딥러닝 작업의 기반입니다. 새로운 모델을 구현할 때마다 각 연산에서 텐서의 shape를 추적하는 습관을 유지하세요. shape가 맞으면 코드는 대부분 동작합니다.
+이 강좌에서 배운 텐서 조작 능력이 모든 딥러닝 작업의 기반입니다. 새로운 모델을 구현할 때마다 각 연산에서 텐서의 shape를 추적하는 습관을 유지하세요. shape와 함께 dtype·device·값 범위·미분 경로를 확인하세요. shape가 같아도 의미가 다른 축을 섞으면 잘못된 결과가 나올 수 있습니다.
 </Aside>
 
 ---
