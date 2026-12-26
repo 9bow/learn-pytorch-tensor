@@ -32,14 +32,14 @@ export default defineConfig({
         root: { label: '한국어', lang: 'ko' },
       },
       sidebar: [
-        { label: '01. 텐서의 이해', autogenerate: { directory: '01-understanding-tensors' } },
-        { label: '02. 텐서 생성', autogenerate: { directory: '02-creating-tensors' } },
-        { label: '03. 텐서 속성과 데이터 타입', autogenerate: { directory: '03-attributes-and-dtypes' } },
-        { label: '04. 인덱싱과 슬라이싱', autogenerate: { directory: '04-indexing-and-slicing' } },
-        { label: '05. 텐서 연산', autogenerate: { directory: '05-tensor-operations' } },
-        { label: '06. 텐서 변환과 조작', autogenerate: { directory: '06-reshaping-and-manipulation' } },
-        { label: '07. 브로드캐스팅', autogenerate: { directory: '07-broadcasting' } },
-        { label: '08. Autograd와 GPU', autogenerate: { directory: '08-autograd-and-gpu' } },
+        { label: '01. 텐서의 이해', items: [{ autogenerate: { directory: '01-understanding-tensors' } }] },
+        { label: '02. 텐서 생성', items: [{ autogenerate: { directory: '02-creating-tensors' } }] },
+        { label: '03. 텐서 속성과 데이터 타입', items: [{ autogenerate: { directory: '03-attributes-and-dtypes' } }] },
+        { label: '04. 인덱싱과 슬라이싱', items: [{ autogenerate: { directory: '04-indexing-and-slicing' } }] },
+        { label: '05. 텐서 연산', items: [{ autogenerate: { directory: '05-tensor-operations' } }] },
+        { label: '06. 텐서 변환과 조작', items: [{ autogenerate: { directory: '06-reshaping-and-manipulation' } }] },
+        { label: '07. 브로드캐스팅', items: [{ autogenerate: { directory: '07-broadcasting' } }] },
+        { label: '08. Autograd와 GPU', items: [{ autogenerate: { directory: '08-autograd-and-gpu' } }] },
       ],
       social: [
         {
