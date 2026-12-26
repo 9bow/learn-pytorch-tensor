@@ -10,6 +10,9 @@ learning_objectives:
   - "float16/bfloat16 혼합 정밀도의 개념을 파악한다"
 estimated_minutes: 15
 references:
+  - title: PyTorch 2.16.0 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.16.0
+    accessed: "2026-12-26"
   - title: PyTorch 공식 문서 - torch.dtype
     url: https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype
   - title: PyTorch 공식 문서 - Automatic Mixed Precision
@@ -49,7 +52,7 @@ print(y.dtype)  # torch.int64
 | `torch.complex64` | — | 64 | 복소수 (float32 × 2) | 신호 처리 |
 | `torch.complex128` | — | 128 | 복소수 (float64 × 2) | 고정밀 복소수 |
 
-이 표는 입문용 주요 타입입니다. 2.14에는 float8·패킹된 float4·추가 unsigned 타입 등도 있으며, 일부는 연산과 백엔드 지원이 제한된 shell dtype입니다. 생성할 수 있다는 이유만으로 일반 산술·미분·NumPy 변환까지 지원된다고 가정하지 마세요. 정밀도는 소수점 뒤 고정 자릿수가 아니라 유효숫자 기준으로 이해합니다.
+이 표는 입문용 주요 타입입니다. PyTorch에는 float8·패킹된 float4·추가 unsigned 타입 등도 있으며, 일부는 연산과 백엔드 지원이 제한된 shell dtype입니다. 생성할 수 있다는 이유만으로 일반 산술·미분·NumPy 변환까지 지원된다고 가정하지 마세요. 정밀도는 소수점 뒤 고정 자릿수가 아니라 유효숫자 기준으로 이해합니다.
 
 ## 기본 dtype과 변경
 
@@ -125,6 +128,20 @@ print(x.int())   # tensor([1, 2, 3])
 big = torch.tensor([300], dtype=torch.int32)
 print(big.to(torch.int8))  # tensor([44])  ← 오버플로우!
 ```
+
+### 같은 float16인데 값이 달라지는 이유
+
+[PyTorch 2.16](https://github.com/pytorch/pytorch/releases/tag/v2.16.0)부터 CPU와 CUDA에서 즉시 실행 모드로 `float64`를 `float16`으로 직접 변환하면 한 번만 반올림합니다. 두 표현 가능한 값의 중간보다 아주 조금 큰 수를 만들어 보세요.
+
+```python
+import torch
+
+x = torch.tensor(1 + 2**-11 + 2**-40, dtype=torch.float64)
+print(x.half().item())          # 1.0009765625
+print(x.float().half().item())  # 1.0
+```
+
+두 번째 경로에서는 `float32`로 바꾸는 순간 아주 작은 차이인 `2**-40`이 사라집니다. 남은 값은 두 후보의 정확한 중간이므로 짝수 쪽인 1로 반올림됩니다. 이런 이중 반올림을 피하려면 최종 자료형으로 바로 변환하세요.
 
 ## 정밀도와 메모리 트레이드오프
 

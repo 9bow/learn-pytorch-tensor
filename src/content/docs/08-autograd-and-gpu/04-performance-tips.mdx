@@ -10,6 +10,9 @@ learning_objectives:
   - torch.compile()과 체크포인팅의 기본 사용법을 안다
 estimated_minutes: 22
 references:
+  - title: PyTorch 2.15.0 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.15.0
+    accessed: "2026-12-26"
   - title: PyTorch 공식 문서 - Automatic Mixed Precision
     url: https://pytorch.org/docs/stable/amp.html
   - title: PyTorch torch.compile
@@ -190,7 +193,7 @@ with autocast("cuda", dtype=torch.bfloat16):
 
 ## torch.compile() — 모델 컴파일
 
-PyTorch 2.0에서 도입된 `torch.compile()` 은 모델을 컴파일하여 **추가 최적화** 를 적용합니다. 초기 컴파일·재컴파일 비용과 그래프 분할이 있으므로 eager 실행과 같은 작업으로 비교하세요. PyTorch 2.14의 Python 3.15·3.15t 지원은 eager 전용이며 `torch.compile`은 지원하지 않습니다.
+PyTorch 2.0에서 도입된 `torch.compile()` 은 모델을 컴파일하여 **추가 최적화** 를 적용합니다. 초기 컴파일·재컴파일 비용과 그래프 분할이 있으므로 eager 실행과 같은 작업으로 비교하세요. Python 3.15에서 `torch.compile`을 사용하려면 [PyTorch 2.15 이상](https://github.com/pytorch/pytorch/releases/tag/v2.15.0)이 필요합니다. 2.14에서는 같은 Python 버전에서 즉시 실행만 지원했습니다.
 
 ```python
 import torch

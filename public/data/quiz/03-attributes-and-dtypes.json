@@ -142,5 +142,29 @@
     ],
     "answer": 1,
     "explanation": "float32는 float16보다 넓은 범위와 높은 정밀도를 제공하므로 일반적인 시작점입니다. 어느 dtype도 안정적인 학습을 보장하지는 않습니다. AMP는 연산별 dtype을 선택하며 손실·정확도·NaN 여부를 확인해야 합니다."
+  },
+  {
+    "id": "q13",
+    "question": "float64 텐서를 float16으로 바꿀 때 PyTorch 2.16 CPU에서 x.half()와 x.float().half()의 값이 달라질 수 있는 이유는?",
+    "options": [
+      "두 경로의 장치가 달라진다",
+      "half()가 값을 무작위로 바꾼다",
+      "float16의 원소 수가 달라진다",
+      "중간 float32 변환에서 미세한 차이가 사라질 수 있다"
+    ],
+    "answer": 3,
+    "explanation": "직접 변환은 한 번 반올림합니다. float32를 거치면 이중 반올림으로 최종 값이 달라질 수 있습니다."
+  },
+  {
+    "id": "q14",
+    "question": "torch.arange(6, dtype=torch.float32).reshape(2, 3)으로 만든 텐서에서 첫 행을 건너뛴 뷰의 storage_offset()과 원본 저장소 전체 크기는?",
+    "options": [
+      "3, 24바이트",
+      "12, 24바이트",
+      "3, 12바이트",
+      "0, 12바이트"
+    ],
+    "answer": 0,
+    "explanation": "오프셋은 건너뛴 원소 수인 3입니다. 뷰는 원본의 여섯 원소가 든 저장소를 공유하므로 전체 크기는 6 x 4 = 24바이트입니다."
   }
 ]

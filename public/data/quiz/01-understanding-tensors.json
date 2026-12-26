@@ -142,5 +142,17 @@
     ],
     "answer": 2,
     "explanation": "requires_grad와 자동 미분(autograd)은 PyTorch 텐서만의 고유 기능입니다. NumPy 배열은 자동 미분을 지원하지 않습니다. 인덱싱, 슬라이싱, 브로드캐스팅, shape/dtype 속성은 NumPy와 PyTorch 모두 지원합니다."
+  },
+  {
+    "id": "q13",
+    "question": "PyTorch 2.16에서 모델을 내보낸 뒤 같은 모양의 다른 입력으로 결과를 비교하려면 어떤 방법이 적절할까요?",
+    "options": [
+      "torch.jit.script로 변환한다",
+      "예시 입력 자체를 저장한다",
+      "그래디언트만 저장한다",
+      "torch.export.export로 내보낸 뒤 module()로 실행한다"
+    ],
+    "answer": 3,
+    "explanation": "2.16에서 torch.jit.script는 제거됐습니다. program.module()이 반환한 모듈에 새 입력을 전달하고 원본 출력과 비교합니다."
   }
 ]

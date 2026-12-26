@@ -14,7 +14,7 @@ PyTorch 텐서의 개념부터 생성, dtype, device, 인덱싱, 연산, 변환,
 - 38개 학습 챕터 + 홈 문서 1개
 - 8개 섹션별 퀴즈 JSON 데이터
 - 인터랙티브 텐서 시각화 컴포넌트 포함
-- Astro 6 + Starlight + React 기반
+- Astro 7 + Starlight + React 기반
 - 수식 렌더링을 위한 KaTeX 설정 포함
 
 ## 커리큘럼
@@ -27,6 +27,8 @@ PyTorch 텐서의 개념부터 생성, dtype, device, 인덱싱, 연산, 변환,
 6. 텐서 변환과 조작: reshape, view, squeeze, transpose, concat, stack, split
 7. 브로드캐스팅: 규칙, shape 정렬, 실전 패턴, 오류 진단
 8. Autograd와 GPU: 자동 미분, gradient 계산, CUDA 기본, 성능 팁
+
+실습 환경은 PyTorch 2.16.0을 기준으로 합니다. 용어는 [용어 기준](TERMS.md)을 참고하세요.
 
 ## 로컬 개발
 

@@ -9,16 +9,16 @@ learning_objectives:
   - PyTorch를 설치하고 첫 텐서 코드를 실행할 수 있다
 estimated_minutes: 20
 references:
+  - title: PyTorch 2.16.0 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.16.0
+    accessed: "2026-12-26"
+  - title: PyTorch 2.15.0 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.15.0
+    accessed: "2026-12-26"
   - title: PyTorch 공식 설치 가이드
     url: https://pytorch.org/get-started/locally/
   - title: PyTorch 공식 튜토리얼 - 빠른 시작
     url: https://pytorch.org/tutorials/beginner/basics/quickstart_tutorial.html
-  - title: PyTorch 2.14.1 릴리스
-    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.1
-    accessed: "2026-10-23"
-  - title: PyTorch 2.14.0 릴리스
-    url: https://github.com/pytorch/pytorch/releases/tag/v2.14.0
-    accessed: "2026-10-23"
   - title: TorchText 유지보수 상태
     url: https://github.com/pytorch/text
     accessed: "2026-10-23"
@@ -46,7 +46,7 @@ import Quiz from '../../../components/learning/Quiz.tsx';
         ↓
   [ Loss Function ]    예측값과 정답의 차이를 텐서로 계산
         ↓
-  [ Optimizer ]        그레디언트로 파라미터 텐서 업데이트
+  [ Optimizer ]        그래디언트로 파라미터 텐서 업데이트
         ↓
       반복 학습
 ```
@@ -136,10 +136,10 @@ import torch.optim as optim
 
 optimizer = optim.SGD(model.parameters(), lr=0.01)
 
-optimizer.zero_grad()   # 이전 그레디언트 초기화
+optimizer.zero_grad()   # 이전 그래디언트 초기화
 prediction = model(torch.tensor([[1.0, 2.0]]))
 loss = loss_fn(prediction, torch.tensor([[1.0]]))  # 모델과 연결된 손실
-loss.backward()         # 역전파: 각 파라미터의 그레디언트 계산
+loss.backward()         # 역전파: 각 파라미터의 그래디언트 계산
 optimizer.step()        # 파라미터 텐서 업데이트
 ```
 
@@ -147,9 +147,21 @@ optimizer.step()        # 파라미터 텐서 업데이트
 
 ## PyTorch 설치 가이드
 
-2026년 10월 23일 확인 기준 최신 안정 릴리스는 **PyTorch 2.14.1**입니다. 2.14.0 이후 MPS의 SVD·최소제곱 정확성 문제와 CUDA 바이너리 관련 수정이 포함됩니다. 새 환경은 패치 릴리스와 해당 플랫폼의 설치 조합을 함께 확인하세요.
+교재의 실습 기준은 [PyTorch 2.16.0](https://github.com/pytorch/pytorch/releases/tag/v2.16.0)입니다. 설치했는데 예상보다 낮은 버전이 보인다면 먼저 같은 터미널에서 `python --version`과 `python -m pip show torch`를 실행하세요. [2.15부터](https://github.com/pytorch/pytorch/releases/tag/v2.15.0) Python 3.10용 설치 파일을 배포하지 않습니다. Python 3.10에서 버전을 지정하지 않으면 이전 버전이 설치될 수 있습니다.
 
-2.14는 Python 3.15·3.15t용 바이너리를 제공하지만, 해당 Python 버전의 `torch.compile`은 지원하지 않습니다. eager 실행과 컴파일 지원은 별개입니다. 이 교재의 일반 텐서 예제는 널리 쓰이는 API를 사용하고, 2.14에서 달라진 동작에는 버전을 표시합니다.
+오래된 예제에서 `torch.jit.script`나 `torch.jit.trace`를 호출하면 2.16에서는 해당 속성이 없다는 오류가 납니다. 모델의 계산을 내보내려면 [torch.export](https://docs.pytorch.org/docs/stable/export.html)를 살펴보세요. 아래에서는 입력 예시와 같은 모양의 다른 텐서로 원래 모델과 내보낸 프로그램의 출력을 비교합니다.
+
+```python
+import torch
+
+model = torch.nn.ReLU()
+example = torch.tensor([-2.0, 3.0])
+program = torch.export.export(model, (example,))
+other = torch.tensor([4.0, -1.0])
+torch.testing.assert_close(program.module()(other), model(other))
+```
+
+내보낼 때 사용한 입력의 모양은 기본적으로 고정됩니다. 길이가 다른 입력까지 받으려면 내보낼 때 `dynamic_shapes`로 변할 수 있는 차원을 지정해야 합니다.
 
 <Aside type="tip" title="정확한 설치 명령어">
 PyTorch 휠이 지원하는 Python·CUDA·ROCm 조합은 릴리스마다 달라집니다. 오래된 CUDA 버전을 고정한 명령을 복사하지 말고, [공식 설치 선택기](https://pytorch.org/get-started/locally/)에서 Stable, 운영체제, 패키지 관리자, 컴퓨트 플랫폼을 선택해 현재 명령을 생성하세요. 설치 전 NVIDIA 드라이버와 운영체제 요구사항도 함께 확인합니다.
@@ -161,8 +173,8 @@ PyTorch 휠이 지원하는 Python·CUDA·ROCm 조합은 릴리스마다 달라�
 import torch
 
 print(torch.__version__)                        # 설치된 버전
-print(torch.cuda.is_available())               # GPU 사용 가능 여부
-print(torch.backends.mps.is_available())       # Apple Silicon 여부
+print(torch.cuda.is_available())               # CUDA 계열 장치 사용 가능 여부
+print(torch.backends.mps.is_available())       # MPS 사용 가능 여부
 
 # 간단한 동작 테스트
 x = torch.tensor([1.0, 2.0, 3.0])
@@ -218,7 +230,7 @@ with torch.no_grad():
 손실이 줄고, 예측은 10, weight는 2, bias는 0에 가까워집니다. 마지막 소수 자리는 버전과 실행 환경에 따라 달라질 수 있습니다.
 
 <Aside type="note" title="torch.no_grad()">
-추론(inference) 단계에서는 그레디언트를 계산할 필요가 없습니다. `torch.no_grad()` 컨텍스트 안에서 실행하면 메모리를 절약하고 속도를 높일 수 있습니다.
+추론(inference) 단계에서는 그래디언트를 계산할 필요가 없습니다. `torch.no_grad()` 컨텍스트 안에서 실행하면 메모리를 절약하고 속도를 높일 수 있습니다.
 </Aside>
 
 ---
@@ -236,7 +248,7 @@ with torch.no_grad():
 ---
 
 :::tip[관련 학습]
-위 예시에서 사용한 `.backward()`와 그레디언트 계산 원리는 [Autograd 기초](/learn-pytorch-tensor/08-autograd-and-gpu/01-autograd-basics/)에서 자세히 다룹니다.
+위 예시에서 사용한 `.backward()`와 그래디언트 계산 원리는 [Autograd 기초](/learn-pytorch-tensor/08-autograd-and-gpu/01-autograd-basics/)에서 자세히 다룹니다.
 :::
 
 ## 핵심 요약
