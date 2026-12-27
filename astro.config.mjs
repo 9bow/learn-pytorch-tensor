@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,9 +9,11 @@ import rehypeKatex from 'rehype-katex';
 
 export default defineConfig({
   markdown: {
-    gfm: true,
-    remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
+    processor: unified({
+      gfm: true,
+      remarkPlugins: [remarkMath],
+      rehypePlugins: [rehypeKatex],
+    }),
   },
   site: 'https://9bow.github.io',
   base: '/learn-pytorch-tensor',
