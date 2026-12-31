@@ -142,5 +142,17 @@
     ],
     "answer": 1,
     "explanation": "torch.nonzero(t)는 0이 아닌 원소들의 인덱스를 반환합니다. 반환 shape은 (N, ndim)으로, 1D 텐서에서는 (N, 1)입니다. 0이 아닌 위치는 1, 3, 5이므로 tensor([[1], [3], [5]])가 반환됩니다."
+  },
+  {
+    "id": "q13",
+    "question": "x = torch.zeros(3), idx = torch.tensor([0, 1, 1, 1])일 때 x[idx] += 1의 결과는?",
+    "options": [
+      "tensor([1., 1., 0.])",
+      "tensor([1., 3., 0.])",
+      "tensor([4., 0., 0.])",
+      "RuntimeError"
+    ],
+    "answer": 0,
+    "explanation": "고급 인덱싱에 +=를 쓰면 중복된 인덱스가 누적되지 않습니다. 횟수를 세려면 index_add_()나 torch.bincount()를 사용하세요."
   }
 ]

@@ -1,0 +1,201 @@
+---
+title: "희소 텐서와 중첩 텐서"
+description: "0이 대부분인 데이터를 위한 COO·CSR 레이아웃과 길이가 다른 시퀀스를 담는 중첩 텐서의 구조와 한계를 익힙니다."
+sidebar:
+  order: 5
+learning_objectives:
+  - "strided, COO, CSR 레이아웃이 저장하는 값을 비교할 수 있다"
+  - "희소 텐서가 실제로 메모리를 줄이는 조건을 계산할 수 있다"
+  - "중첩 텐서의 values와 offsets를 설명할 수 있다"
+  - "패딩과 중첩 텐서 중 알맞은 표현을 선택할 수 있다"
+estimated_minutes: 16
+references:
+  - title: "torch.sparse 공식 문서"
+    url: "https://docs.pytorch.org/docs/2.16/sparse.html"
+    accessed: "2026-12-31"
+  - title: "torch.nested 공식 문서"
+    url: "https://docs.pytorch.org/docs/2.16/nested.html"
+    accessed: "2026-12-31"
+  - title: "PyTorch 2.15.0 릴리스 - 중첩 텐서 로드 변경"
+    url: "https://github.com/pytorch/pytorch/releases/tag/v2.15.0"
+    accessed: "2026-12-31"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Quiz from '../../../components/learning/Quiz.tsx';
+
+## layout 속성
+
+지금까지 본 텐서는 모든 원소를 저장하고 stride로 위치를 계산합니다. 이 방식을 **strided** 레이아웃이라고 합니다. PyTorch에는 일부 값만 저장하거나 길이가 다른 행을 담는 레이아웃도 있습니다.
+
+```python
+import torch
+
+x = torch.zeros(2, 3)
+print(x.layout)                  # torch.strided
+print(x.to_sparse().layout)      # torch.sparse_coo
+print(x.to_sparse_csr().layout)  # torch.sparse_csr
+```
+
+<Aside type="caution" title="아직 안정 API가 아닙니다">
+PyTorch 2.16 문서는 희소 텐서를 베타로, 중첩 텐서를 프로토타입으로 분류합니다. 중첩 텐서 문서에는 현재 활발히 개발하지 않는다는 경고도 있습니다. 지원 연산이 제한적이므로 실제 모델에 쓰기 전에 필요한 연산이 동작하는지 먼저 시험하세요.
+</Aside>
+
+## COO: 좌표와 값
+
+COO(coordinate) 레이아웃은 값이 있는 위치의 좌표와 그 값을 저장합니다.
+
+```python
+import torch
+
+dense = torch.tensor([[0., 2., 0.],
+                      [3., 0., 4.]])
+coo = dense.to_sparse()
+
+print(coo.indices())
+# tensor([[0, 1, 1],
+#         [1, 0, 2]])
+print(coo.values())      # tensor([2., 3., 4.])
+print(coo.shape)         # torch.Size([2, 3])
+print(torch.equal(coo.to_dense(), dense))  # True
+```
+
+`indices()`의 shape은 `(희소 차원 수, 저장한 값의 수)`입니다. 첫 열 `(0, 1)`은 0행 1열을 뜻하고 그 값은 2입니다.
+
+### 중복 좌표와 coalesce()
+
+COO는 같은 좌표를 여러 번 담을 수 있습니다. 이때 실제 값은 모두 더한 값입니다.
+
+```python
+import torch
+
+idx = torch.tensor([[0, 0, 1],
+                    [1, 1, 0]])
+val = torch.tensor([2., 5., 3.])
+s = torch.sparse_coo_tensor(idx, val, size=(2, 2))
+
+print(s.is_coalesced())        # False
+s = s.coalesce()               # 정렬하고 중복 좌표를 합침
+print(s.indices())
+# tensor([[0, 1],
+#         [1, 0]])
+print(s.values())              # tensor([7., 3.])
+```
+
+`indices()`와 `values()`는 합쳐진 텐서에서만 호출할 수 있습니다. 좌표로 직접 만든 텐서는 먼저 `coalesce()`를 호출하세요.
+
+## CSR: 행 경계를 압축
+
+CSR(compressed sparse row)은 행 번호를 값마다 적는 대신, 각 행이 어디서 시작하고 끝나는지만 적습니다.
+
+```python
+import torch
+
+csr = torch.tensor([[0., 2., 0.],
+                    [3., 0., 4.]]).to_sparse_csr()
+
+print(csr.crow_indices())  # tensor([0, 1, 3])
+print(csr.col_indices())   # tensor([1, 0, 2])
+print(csr.values())        # tensor([2., 3., 4.])
+
+v = torch.tensor([1., 10., 100.])
+print(csr @ v)             # tensor([ 20., 403.])
+```
+
+`crow_indices()`의 이웃한 두 값이 행의 범위입니다. 0행은 값 `[0:1]`, 1행은 값 `[1:3]`을 차지합니다. 행 단위로 읽는 행렬·벡터 곱에 잘 맞습니다. 좌표를 하나씩 모아 만들 때는 COO가 편합니다.
+
+## 희소 텐서가 이득인 조건
+
+인덱스도 메모리를 사용합니다. 기본 인덱스 dtype은 `int64`이므로, 2차원 `float32` COO는 값 하나에 `2 × 8 + 4 = 20`바이트가 듭니다. 밀집 텐서는 원소당 4바이트입니다.
+
+```python
+import torch
+
+def sparse_bytes(t):
+    t = t.coalesce()
+    return t.indices().nbytes + t.values().nbytes
+
+n = 1000
+dense_bytes = n * n * 4
+for nnz in (10_000, 200_000, 500_000):
+    flat = torch.arange(nnz)
+    idx = torch.stack([flat // n, flat % n])
+    s = torch.sparse_coo_tensor(idx, torch.ones(nnz), size=(n, n))
+    print(f"{nnz / n**2:.0%}: 밀집의 {sparse_bytes(s) / dense_bytes:.2f}배")
+# 1%: 밀집의 0.05배
+# 20%: 밀집의 1.00배
+# 50%: 밀집의 2.50배
+```
+
+이 조합에서는 값이 있는 원소가 20%보다 적어야 저장 공간이 줄어듭니다. 속도는 별개입니다. 밀집 커널이 더 빠른 경우도 많으므로 실제 연산으로 측정하세요.
+
+0을 0이 아닌 값으로 바꾸는 연산은 희소성을 없앱니다. 그래서 `sin()`은 CSR에서 동작하지만 `cos()`는 지원하지 않습니다. `cos(0) = 1`이기 때문입니다.
+
+## 중첩 텐서: 길이가 다른 시퀀스
+
+문장마다 토큰 수가 다르면 보통 가장 긴 길이에 맞춰 패딩합니다. 중첩 텐서는 패딩 없이 실제 값만 이어 붙이고, 경계를 따로 기록합니다. 새 코드에서는 공식 문서가 권장하는 `layout=torch.jagged`를 사용하세요.
+
+```python
+import torch
+
+a = torch.tensor([1., 2., 3.])
+b = torch.tensor([4., 5.])
+nt = torch.nested.nested_tensor([a, b], layout=torch.jagged)
+
+print(nt.is_nested)   # True
+print(nt.values())    # tensor([1., 2., 3., 4., 5.])
+print(nt.offsets())   # tensor([0, 3, 5])
+print([t.tolist() for t in nt.unbind()])
+# [[1.0, 2.0, 3.0], [4.0, 5.0]]
+```
+
+`offsets()`는 CSR의 행 경계와 같은 방식입니다. 첫 시퀀스는 값 `[0:3]`, 둘째 시퀀스는 `[3:5]`입니다. `nt.shape`를 출력하면 길이가 일정하지 않은 축이 `j1` 같은 기호로 나옵니다.
+
+모델이 중첩 텐서를 지원하지 않으면 패딩 텐서로 바꿉니다.
+
+```python
+import torch
+
+a = torch.tensor([1., 2., 3.])
+b = torch.tensor([4., 5.])
+nt = torch.nested.nested_tensor([a, b], layout=torch.jagged)
+
+padded = torch.nested.to_padded_tensor(nt, padding=0.0)
+print(padded)
+# tensor([[1., 2., 3.],
+#         [4., 5., 0.]])
+
+# 목적이 패딩뿐이라면 중첩 텐서 없이도 가능
+from torch.nn.utils.rnn import pad_sequence
+print(torch.equal(pad_sequence([a, b], batch_first=True), padded))  # True
+
+lengths = torch.tensor([3, 2])
+mask = torch.arange(3) < lengths.unsqueeze(1)
+print(mask)
+# tensor([[ True,  True,  True],
+#         [ True,  True, False]])
+```
+
+패딩 값 0은 진짜 데이터 0과 구분되지 않습니다. 평균이나 어텐션을 계산할 때는 `mask`도 함께 전달하세요.
+
+<Aside type="note" title="저장과 로드">
+2.15부터 중첩 텐서는 `torch.load(..., weights_only=True)`의 기본 허용 목록에서 빠졌습니다. 오래 보관할 데이터는 `values()`와 `offsets()`를 일반 텐서로 저장하고, 불러온 뒤 `torch.nested.nested_tensor_from_jagged(values, offsets)`로 다시 만드는 방법이 단순합니다.
+</Aside>
+
+## 선택 기준
+
+| 데이터 | 먼저 시도할 표현 |
+|---|---|
+| 0이 섞여 있지만 비율이 높지 않음 | 일반(strided) 텐서 |
+| 대부분 0인 행렬을 좌표로 조립 | COO |
+| 대부분 0인 행렬과 벡터를 반복해서 곱함 | CSR |
+| 길이가 다른 시퀀스, 다양한 연산 필요 | 패딩 텐서 + 마스크 |
+| 길이 차이가 커서 패딩 낭비가 큼 | 중첩 텐서. 필요한 연산의 지원 여부 확인 |
+
+:::tip[관련 학습]
+strided 레이아웃의 stride와 저장소는 [메모리 레이아웃](/learn-pytorch-tensor/03-attributes-and-dtypes/04-memory-layout/)에서, 안전한 로드 방식은 [외부 데이터에서 텐서 생성](/learn-pytorch-tensor/02-creating-tensors/05-from-external-data/)에서 다룹니다.
+:::
+
+---
+
+<Quiz client:load section="03-attributes-and-dtypes" />

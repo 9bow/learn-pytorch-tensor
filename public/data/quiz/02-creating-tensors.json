@@ -142,5 +142,29 @@
     ],
     "answer": 1,
     "explanation": "PyTorch는 직사각형(rectangular) 형태의 데이터만 텐서로 변환할 수 있습니다. 내부 리스트의 길이가 다르면 ValueError가 발생합니다. 가변 길이 시퀀스를 처리하려면 패딩을 직접 추가해야 합니다."
+  },
+  {
+    "id": "q13",
+    "question": "원소가 100만 개인 float32 텐서 large에서 torch.save(large[:5], 'a.pt')를 실행했습니다. 파일에 저장되는 저장소의 크기는?",
+    "options": [
+      "20바이트",
+      "large 전체인 약 4MB",
+      "shape 정보만 저장되어 0바이트",
+      "오류가 발생해 저장되지 않음"
+    ],
+    "answer": 1,
+    "explanation": "슬라이스는 원본 저장소를 공유하는 뷰이고, torch.save()는 저장소 전체를 기록합니다. 다섯 값만 저장하려면 large[:5].clone()을 저장하세요."
+  },
+  {
+    "id": "q14",
+    "question": "NumPy float32 배열 arr를 변환한 뒤 arr를 수정했을 때 값이 함께 바뀌는 텐서는?",
+    "options": [
+      "torch.tensor(arr)",
+      "torch.asarray(arr, copy=True)",
+      "torch.as_tensor(arr)",
+      "torch.as_tensor(arr, dtype=torch.float64)"
+    ],
+    "answer": 2,
+    "explanation": "as_tensor()는 dtype과 device가 같으면 메모리를 공유합니다. dtype을 바꾸거나 copy=True를 지정하면 복사합니다."
   }
 ]

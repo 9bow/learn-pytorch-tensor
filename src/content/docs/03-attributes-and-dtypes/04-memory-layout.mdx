@@ -28,7 +28,6 @@ references:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import Quiz from '../../../components/learning/Quiz.tsx';
 
 ## 메모리에서 텐서가 저장되는 방식
 
@@ -282,7 +281,3 @@ print(t_cl.is_contiguous(memory_format=torch.channels_last))  # True
 :::tip[관련 학습]
 `view()`와 `reshape()`의 차이, 그리고 shape·stride 조건이 실제로 어떤 상황에서 문제가 되는지는 [reshape와 view](/learn-pytorch-tensor/06-reshaping-and-manipulation/01-reshape-and-view/)에서 자세히 다룹니다.
 :::
-
----
-
-<Quiz client:load section="03-attributes-and-dtypes" />
