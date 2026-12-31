@@ -1,0 +1,173 @@
+---
+title: autograd.grad와 torch.func
+description: torch.autograd.grad로 원하는 그래디언트만 구하고, torch.func의 grad·vmap·jacrev·hessian으로 샘플별 그래디언트와 고계 미분을 계산합니다.
+sidebar:
+  order: 5
+learning_objectives:
+  - backward()와 torch.autograd.grad()의 차이를 설명할 수 있다
+  - create_graph로 고계 미분을 계산할 수 있다
+  - vmap으로 배치용 코드를 만들 수 있다
+  - 샘플별 그래디언트와 야코비안을 torch.func로 계산할 수 있다
+estimated_minutes: 20
+references:
+  - title: torch.func API
+    url: https://docs.pytorch.org/docs/2.16/func.api.html
+    accessed: "2026-12-31"
+  - title: torch.autograd.grad
+    url: https://docs.pytorch.org/docs/2.16/generated/torch.autograd.grad.html
+    accessed: "2026-12-31"
+  - title: torch.func 사용 시 제약
+    url: https://docs.pytorch.org/docs/2.16/func.ux_limitations.html
+    accessed: "2026-12-31"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## backward() 대신 grad()가 필요한 때
+
+`backward()`는 결과를 리프 텐서의 `.grad`에 더합니다. 일반적인 학습에는 편리하지만, 값을 한 번 확인하거나 미분을 다시 미분할 때는 누적된 상태가 방해가 됩니다. `torch.autograd.grad()`는 그래디언트를 **반환값**으로 돌려주고 `.grad`를 바꾸지 않습니다.
+
+```python
+import torch
+
+x = torch.tensor(2.0, requires_grad=True)
+w = torch.tensor(3.0, requires_grad=True)
+y = w * x ** 2
+
+dx, dw = torch.autograd.grad(y, (x, w))
+print(dx)       # tensor(12.)
+print(dw)       # tensor(4.)
+print(x.grad)   # None
+```
+
+반환값은 항상 튜플입니다. 입력이 하나여도 `(dx,)`이므로 `dx, = ...` 또는 `[0]`으로 꺼냅니다. 계산에 쓰이지 않은 입력을 넣으면 기본적으로 오류가 나고, `allow_unused=True`를 지정하면 그 자리에 `None`이 들어갑니다.
+
+## 고계 미분: create_graph=True
+
+그래디언트를 다시 미분하려면 그래디언트 계산도 그래프에 기록해야 합니다.
+
+```python
+import torch
+
+x = torch.tensor(2.0, requires_grad=True)
+y = x ** 3
+
+first, = torch.autograd.grad(y, x, create_graph=True)
+second, = torch.autograd.grad(first, x)
+
+print(first.item())   # 12.0
+print(second.item())  # 12.0
+```
+
+`y = x³`이므로 `y' = 3x² = 12`, `y'' = 6x = 12`입니다. 그래디언트의 크기를 손실에 넣는 그래디언트 페널티도 같은 방식입니다. `create_graph=True`는 그래프를 더 오래 보관하므로 고계 미분이 필요할 때만 쓰세요.
+
+## torch.func: 함수를 받아 함수를 반환
+
+`torch.func.grad()`는 텐서가 아니라 **함수**를 변환합니다. 스칼라를 반환하는 함수를 넣으면 그 도함수를 계산하는 함수가 나옵니다. 입력에 `requires_grad`를 지정하지 않아도 됩니다.
+
+```python
+import torch
+from torch.func import grad
+
+def f(x):
+    return x ** 3
+
+x = torch.tensor(2.0)
+print(f(x))              # tensor(8.)
+print(grad(f)(x))        # tensor(12.)
+print(grad(grad(f))(x))  # tensor(12.)
+```
+
+| 변환 | 돌려주는 함수가 계산하는 것 |
+|------|------|
+| `grad(f)` | 스칼라 출력의 그래디언트 |
+| `grad_and_value(f)` | 그래디언트와 원래 출력 |
+| `vmap(f)` | 배치 축을 따라 `f`를 적용한 결과 |
+| `jacrev(f)`, `jacfwd(f)` | 벡터 출력의 야코비안 (역방향, 순방향) |
+| `hessian(f)` | 스칼라 출력의 헤시안 |
+
+## vmap: 반복문 없이 배치 처리
+
+`vmap()`은 샘플 하나를 처리하는 함수를 배치용 함수로 바꿉니다. 함수 안에서는 배치 축이 보이지 않으므로 축 번호를 고칠 필요가 없습니다.
+
+```python
+import torch
+from torch.func import vmap
+
+def score(w, x):          # 둘 다 shape: (3,)
+    return torch.dot(w, x)
+
+w = torch.tensor([1., 2., 3.])
+X = torch.tensor([[1., 0., 0.],
+                  [0., 1., 0.],
+                  [1., 1., 1.]])
+
+# w는 모든 샘플이 공유(None), X는 0번 축을 따라 나눔
+print(vmap(score, in_dims=(None, 0))(w, X))  # tensor([1., 2., 6.])
+```
+
+`torch.dot()`은 1차원 벡터만 받지만 `vmap()`을 거치면 배치 전체를 한 번에 처리합니다.
+
+## 야코비안과 헤시안
+
+```python
+import torch
+from torch.func import hessian, jacrev
+
+A = torch.tensor([[1., 2.],
+                  [3., 4.]])
+x = torch.tensor([1., 1.])
+
+print(jacrev(lambda v: A @ v)(x))
+# tensor([[1., 2.],
+#         [3., 4.]])
+print(hessian(lambda v: (v ** 3).sum())(x))
+# tensor([[6., 0.],
+#         [0., 6.]])
+```
+
+선형 함수 `Ax`의 야코비안은 `A` 자신입니다. 역방향 방식인 `jacrev`는 출력보다 입력이 많을 때, 순방향 방식인 `jacfwd`는 입력보다 출력이 많을 때 유리한 경우가 많습니다. 헤시안은 입력 원소 수의 제곱만큼 값이 필요하므로 큰 모델의 전체 파라미터에는 그대로 쓰기 어렵습니다.
+
+## 샘플별 그래디언트
+
+`loss.backward()`는 배치 전체를 합치거나 평균한 그래디언트만 줍니다. 샘플마다 그래디언트가 필요하면 `grad()`와 `vmap()`을 겹칩니다. 모듈의 파라미터는 `functional_call()`을 통해 함수의 인자로 넘깁니다.
+
+```python
+import torch
+import torch.nn as nn
+from torch.func import functional_call, grad, vmap
+
+torch.manual_seed(0)
+model = nn.Linear(3, 1)
+x = torch.randn(4, 3)
+y = torch.randn(4, 1)
+
+params = {name: p.detach() for name, p in model.named_parameters()}
+
+def sample_loss(params, xi, yi):
+    pred = functional_call(model, params, (xi,))
+    return ((pred - yi) ** 2).mean()
+
+per_sample = vmap(grad(sample_loss), in_dims=(None, 0, 0))(params, x, y)
+print(per_sample['weight'].shape)  # torch.Size([4, 1, 3])
+
+# 평균하면 일반적인 배치 그래디언트와 같음
+nn.functional.mse_loss(model(x), y).backward()
+print(torch.allclose(per_sample['weight'].mean(dim=0),
+                     model.weight.grad, atol=1e-6))  # True
+```
+
+맨 앞의 4가 샘플 축입니다. 이 결과로 샘플마다 그래디언트의 크기를 비교하거나, 차등 개인정보보호 학습처럼 샘플별로 자를 수 있습니다. 메모리는 샘플 수만큼 더 필요합니다.
+
+<Aside type="caution" title="변환할 함수의 조건">
+변환할 함수는 순수 함수로 작성하세요. 필요한 값은 인자로 받고 결과는 반환값으로 돌려줘야 합니다. 함수 안에서 전역 변수에 중간 텐서를 담으면 안 됩니다. `vmap()` 안에서는 `.item()`이나 텐서 값에 따른 Python `if`를 쓸 수 없으므로 `torch.where()`로 바꾸세요. 난수를 쓰는 함수에는 `randomness="different"` 또는 `"same"`을 지정해야 합니다. 배치 통계를 갱신하는 BatchNorm도 별도 처리가 필요합니다.
+</Aside>
+
+## 핵심 요약
+
+- `torch.autograd.grad()`는 그래디언트를 반환하고 `.grad`를 바꾸지 않습니다.
+- 미분을 다시 미분하려면 `create_graph=True`가 필요합니다.
+- `torch.func`는 함수를 변환하며 `grad`, `vmap`, `jacrev`를 겹쳐 쓸 수 있습니다.
+- 샘플별 그래디언트는 `vmap(grad(loss))`로 계산하고, 평균을 배치 그래디언트와 비교해 확인합니다.
+
+다음 장에서는 `torch.compile()`과 `torch.export()`가 계산 그래프를 어떻게 다루는지 살펴봅니다.

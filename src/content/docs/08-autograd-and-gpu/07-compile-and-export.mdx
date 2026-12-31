@@ -1,0 +1,190 @@
+---
+title: torch.compile과 torch.export
+description: 그래프 중단과 재컴파일을 눈으로 확인하고, 동적 shape로 모델을 내보내 저장하고 다시 불러옵니다.
+sidebar:
+  order: 6
+learning_objectives:
+  - torch.compile과 torch.export의 목적을 구분할 수 있다
+  - 그래프 중단의 원인을 찾아 없앨 수 있다
+  - 입력 shape 변화가 재컴파일에 미치는 영향을 설명할 수 있다
+  - 동적 배치 크기로 모델을 내보내고 저장·로드할 수 있다
+estimated_minutes: 20
+references:
+  - title: torch.compile
+    url: https://docs.pytorch.org/docs/2.16/generated/torch.compile.html
+    accessed: "2026-12-31"
+  - title: torch.export
+    url: https://docs.pytorch.org/docs/2.16/user_guide/torch_compiler/export.html
+    accessed: "2026-12-31"
+  - title: PyTorch 2.16.0 릴리스
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.16.0
+    accessed: "2026-12-31"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 둘은 목적이 다릅니다
+
+| | `torch.compile()` | `torch.export.export()` |
+|---|---|---|
+| 목적 | Python 프로그램 안에서 실행 최적화 | 모델 계산을 파일로 옮겨 배포 |
+| 시점 | 처음 호출할 때 (JIT) | 미리 (AOT) |
+| 그래프로 바꿀 수 없는 코드 | 그래프를 끊고 Python으로 실행 | 오류 |
+| 결과 | 호출 방법이 같은 함수·모듈 | `ExportedProgram` |
+
+`torch.compile()`은 [성능 최적화 팁](/learn-pytorch-tensor/08-autograd-and-gpu/04-performance-tips/)에서 켜는 방법을 다뤘습니다. 여기서는 기대만큼 빨라지지 않을 때 확인할 두 가지, 그래프 중단과 재컴파일을 봅니다.
+
+## 그래프 중단 (graph break)
+
+컴파일러가 그래프로 바꿀 수 없는 코드를 만나면 그 자리에서 그래프를 나누고 Python으로 돌아갑니다. 결과는 맞지만 최적화 범위가 줄어듭니다. 대표적인 원인은 **텐서 값**에 따라 갈라지는 Python `if`입니다.
+
+아래에서는 받은 그래프의 개수만 세고 그대로 실행하는 간단한 백엔드를 만들어 확인합니다. 실제로 사용할 때는 `backend`를 지정하지 않습니다.
+
+```python
+import torch
+
+graphs = []
+
+def counting_backend(gm, example_inputs):
+    graphs.append(gm)
+    return gm.forward
+
+def branchy(x):
+    y = x * 2
+    if y.sum() > 0:      # 텐서 값을 알아야 분기 가능
+        return y + 1
+    return y - 1
+
+x = torch.ones(3)
+print(torch.compile(branchy, backend=counting_backend)(x))
+# tensor([3., 3., 3.])
+print(len(graphs))       # 2
+```
+
+분기 앞과 뒤가 서로 다른 그래프로 나뉘었습니다. `fullgraph=True`를 지정하면 조용히 나누는 대신 오류를 냅니다.
+
+```python
+strict = torch.compile(branchy, backend=counting_backend, fullgraph=True)
+try:
+    strict(x)
+except Exception as e:
+    print(type(e).__name__)   # Unsupported
+```
+
+분기를 텐서 연산으로 바꾸면 그래프가 하나가 됩니다.
+
+```python
+def branchless(x):
+    y = x * 2
+    return torch.where(y.sum() > 0, y + 1, y - 1)
+
+graphs.clear()
+fixed = torch.compile(branchless, backend=counting_backend, fullgraph=True)
+print(fixed(x))          # tensor([3., 3., 3.])
+print(len(graphs))       # 1
+```
+
+`torch.where()`는 두 결과를 모두 계산합니다. 분기 하나가 무겁다면 한쪽만 실행하는 `torch.cond()`도 검토하세요. shape처럼 Python 정수인 값에 따른 `if`는 대개 그래프를 끊지 않습니다.
+
+<Aside type="tip" title="실제 모델에서 원인 찾기">
+환경 변수 `TORCH_LOGS=graph_breaks`를 설정하고 실행하면 중단된 코드 위치와 이유가 출력됩니다. `TORCH_LOGS=recompiles`는 재컴파일한 이유를 알려 줍니다.
+</Aside>
+
+## 재컴파일 (recompile)
+
+컴파일 결과에는 입력의 dtype·device·shape 등에 대한 조건인 **가드(guard)** 가 붙습니다. 조건이 맞지 않으면 다시 컴파일합니다.
+
+```python
+import torch
+
+compiles = []
+
+def counting_backend(gm, example_inputs):
+    compiles.append(1)
+    return gm.forward
+
+def f(x):
+    return x * 2 + 1
+
+auto = torch.compile(f, backend=counting_backend)
+for n in (4, 5, 6, 7):
+    auto(torch.ones(n))
+print(len(compiles))     # 2
+
+compiles.clear()
+torch.compiler.reset()
+static = torch.compile(f, backend=counting_backend, dynamic=False)
+for n in (4, 5, 6, 7):
+    static(torch.ones(n))
+print(len(compiles))     # 4
+```
+
+기본값 `dynamic=None`은 처음에 크기 4로 고정해 컴파일합니다. 크기가 바뀐 것을 보면 그 축을 동적으로 처리하는 그래프를 다시 만듭니다. 그래서 6과 7에서는 재컴파일이 없습니다. `dynamic=False`는 크기마다 새로 컴파일합니다.
+
+재컴파일 횟수의 기본 한도는 8입니다. 한도를 넘으면 해당 코드는 컴파일하지 않고 즉시 실행합니다. `torch.compile(..., recompile_limit=...)`으로 호출마다 바꿀 수 있고, `fullgraph=True`에서 한도를 넘으면 오류가 납니다. 입력 길이를 몇 가지 크기로 맞추는 버킷 방식도 재컴파일을 줄입니다.
+
+## torch.export: 전체 그래프 내보내기
+
+`torch.export.export()`는 `nn.Module`과 예시 입력을 받아 그래프 하나로 만듭니다. 기본값은 예시 입력의 shape에 고정됩니다.
+
+```python
+import torch
+import torch.nn as nn
+
+class TinyNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.fc = nn.Linear(4, 2)
+
+    def forward(self, x):
+        return torch.relu(self.fc(x))
+
+model = TinyNet().eval()
+example = (torch.randn(3, 4),)
+
+fixed = torch.export.export(model, example)
+try:
+    fixed.module()(torch.randn(5, 4))
+except Exception as e:
+    print("배치 크기 5 거부:", type(e).__name__)
+```
+
+배치 크기를 바꾸려면 어떤 축이 변하는지 `dynamic_shapes`로 알려 줍니다.
+
+```python
+batch = torch.export.Dim("batch")
+program = torch.export.export(
+    model, example, dynamic_shapes={"x": {0: batch}}
+)
+
+x = torch.randn(5, 4)
+with torch.no_grad():
+    print(torch.allclose(program.module()(x), model(x)))  # True
+```
+
+`"x"`는 `forward()`의 인자 이름이고 `0`은 축 번호입니다. 범위를 알면 `Dim("batch", min=2, max=64)`처럼 적습니다. 이름과 범위를 정하지 않고 추론에 맡기려면 `Dim.DYNAMIC`을 씁니다. 동적 축의 예시 크기로는 0이나 1을 피하세요. 내보내기는 이 두 크기를 상수로 취급하므로 이름을 붙인 동적 축과 충돌해 오류가 납니다.
+
+### 저장과 로드
+
+```python
+torch.export.save(program, "tiny.pt2")
+restored = torch.export.load("tiny.pt2")
+
+with torch.no_grad():
+    print(torch.allclose(restored.module()(x), model(x)))  # True
+```
+
+`state_dict`는 파라미터만 담으므로 불러올 때 모델 클래스가 필요합니다. `.pt2` 파일은 계산 그래프도 담으므로 `TinyNet` 정의가 없어도 실행됩니다. 대신 학습 코드를 이어서 고치는 용도에는 `state_dict`가 맞습니다.
+
+<Aside type="caution" title="내보낸 뒤 확인할 것">
+예시 입력 하나로 성공했다고 끝이 아닙니다. 실제로 쓸 여러 shape와 값에서 원본 모델과 출력을 비교하세요. 드롭아웃처럼 모드에 따라 달라지는 층이 있으면 내보내기 전에 `eval()`을 호출합니다. 2.16에서 제거된 `torch.jit.script`의 대체 경로도 `torch.export`입니다.
+</Aside>
+
+## 핵심 요약
+
+- `torch.compile()`은 그래프를 끊고도 실행되므로, 성능이 중요하면 `fullgraph=True`나 로그로 중단을 확인합니다.
+- shape가 바뀌면 재컴파일할 수 있습니다. 횟수를 세고 입력 크기의 종류를 줄입니다.
+- `torch.export`는 전체 그래프가 필요하고, 변하는 축을 `dynamic_shapes`로 지정합니다.
+- `.pt2` 파일로 저장한 뒤 여러 입력에서 원본 출력과 비교합니다.
+
+다음 장에서는 실제 학습 루프에서의 텐서 패턴과 전체 커리큘럼을 정리합니다.

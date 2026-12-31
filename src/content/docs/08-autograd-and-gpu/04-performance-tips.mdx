@@ -110,6 +110,10 @@ for x, y in loader:
     # 이후 GPU 연산 ...
 ```
 
+<Aside type="caution" title="macOS와 Windows의 num_workers">
+`num_workers`가 1 이상이면 macOS와 Windows에서는 작업자 프로세스가 스크립트를 다시 불러옵니다. 이 코드를 `.py` 파일로 실행할 때는 `DataLoader`를 순회하는 부분을 `if __name__ == "__main__":` 아래에 두세요. 그러지 않으면 작업자가 같은 코드를 다시 실행하다가 오류가 납니다.
+</Aside>
+
 `non_blocking=True`만으로 같은 CUDA stream의 전송과 연산이 동시에 실행되지는 않습니다. 장치에서 겹쳐 실행하려면 pinned 메모리, 별도 stream과 DMA 지원 등의 조건이 필요합니다. 비동기 CPU→GPU 전송 중 원본 pinned 버퍼를 수정하거나, GPU→CPU 복사가 끝나기 전에 CPU 결과를 읽지 마세요. 위 예제는 호스트 대기 감소를 설명하며 실제 중첩을 구현한 코드는 아닙니다.
 
 ### 불필요한 CPU-GPU 왕복 피하기
@@ -193,7 +197,7 @@ with autocast("cuda", dtype=torch.bfloat16):
 
 ## torch.compile() — 모델 컴파일
 
-PyTorch 2.0에서 도입된 `torch.compile()` 은 모델을 컴파일하여 **추가 최적화** 를 적용합니다. 초기 컴파일·재컴파일 비용과 그래프 분할이 있으므로 eager 실행과 같은 작업으로 비교하세요. Python 3.15에서 `torch.compile`을 사용하려면 [PyTorch 2.15 이상](https://github.com/pytorch/pytorch/releases/tag/v2.15.0)이 필요합니다. 2.14에서는 같은 Python 버전에서 즉시 실행만 지원했습니다.
+PyTorch 2.0에서 도입된 `torch.compile()` 은 모델을 컴파일하여 **추가 최적화** 를 적용합니다. 초기 컴파일·재컴파일 비용과 그래프 중단이 있으므로 eager 실행과 같은 작업으로 비교하세요. Python 3.15에서 `torch.compile`을 사용하려면 [PyTorch 2.15 이상](https://github.com/pytorch/pytorch/releases/tag/v2.15.0)이 필요합니다. 2.14에서는 같은 Python 버전에서 즉시 실행만 지원했습니다.
 
 ```python
 import torch
@@ -218,6 +222,8 @@ print(output.shape)  # torch.Size([128, 10])
 
 # 이후에도 입력 shape·코드 변화로 재컴파일될 수 있으므로 측정 필요
 ```
+
+그래프 중단과 재컴파일을 확인하는 방법은 [torch.compile과 torch.export](/learn-pytorch-tensor/08-autograd-and-gpu/07-compile-and-export/)에서 다룹니다.
 
 **컴파일 모드 옵션:**
 
@@ -286,4 +292,4 @@ print(output_ckpt.shape)    # torch.Size([64, 512])
 - `torch.compile()`은 지원 환경과 재컴파일 비용을 확인한 뒤 eager와 비교
 - 그래디언트 체크포인팅으로 메모리-속도 트레이드오프 조절
 
-다음 장에서는 실제 학습 루프에서의 텐서 패턴과 전체 커리큘럼을 정리합니다.
+다음 장에서는 `backward()` 외에 그래디언트를 구하는 방법과 `torch.func`의 함수 변환을 다룹니다.

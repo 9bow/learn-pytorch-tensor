@@ -7,7 +7,7 @@ learning_objectives:
   - 그래디언트 누적 문제를 이해하고 zero_grad()로 해결할 수 있다
   - torch.no_grad()와 detach()의 차이를 설명할 수 있다
   - retain_graph가 필요한 상황을 식별할 수 있다
-estimated_minutes: 18
+estimated_minutes: 23
 references:
   - title: PyTorch 공식 문서 - Autograd
     url: https://pytorch.org/docs/stable/notes/autograd.html
@@ -30,17 +30,17 @@ x = torch.tensor(2.0, requires_grad=True)
 # 첫 번째 역전파
 loss1 = x ** 2
 loss1.backward()
-print(f"1회 후 x.grad: {x.grad}")  # tensor(4.)  — 2x = 4
+print(f"1회 후 x.grad: {x.grad}")  # 4.0  — 2x = 4
 
 # 두 번째 역전파 (초기화 없이)
 loss2 = x ** 2
 loss2.backward()
-print(f"2회 후 x.grad: {x.grad}")  # tensor(8.)  — 4 + 4 누적!
+print(f"2회 후 x.grad: {x.grad}")  # 8.0  — 4 + 4 누적!
 
 # 세 번째 역전파 (초기화 없이)
 loss3 = x ** 2
 loss3.backward()
-print(f"3회 후 x.grad: {x.grad}")  # tensor(12.)  — 계속 누적
+print(f"3회 후 x.grad: {x.grad}")  # 12.0  — 계속 누적
 ```
 
 <Aside type="caution" title="누적이 설계인가, 버그인가?">
@@ -63,12 +63,12 @@ for step in range(3):
 
     loss = x ** 2 + x
     loss.backward()
-    print(f"스텝 {step+1}: x.grad = {x.grad}")  # 항상 tensor(5.)
+    print(f"스텝 {step+1}: x.grad = {x.grad}")  # 항상 5.0
 
 # 출력:
-# 스텝 1: x.grad = tensor(5.)
-# 스텝 2: x.grad = tensor(5.)
-# 스텝 3: x.grad = tensor(5.)
+# 스텝 1: x.grad = 5.0
+# 스텝 2: x.grad = 5.0
+# 스텝 3: x.grad = 5.0
 ```
 
 실제 학습에서는 옵티마이저의 `zero_grad()` 를 사용합니다:
@@ -95,6 +95,40 @@ for epoch in range(3):
     print(f"에폭 {epoch+1}: loss = {loss.item():.4f}")
 ```
 
+### 의도적인 누적과 그래디언트 클리핑
+
+메모리가 부족해 큰 배치를 한 번에 처리할 수 없으면, 작은 배치의 그래디언트를 여러 번 더한 뒤 한 번만 갱신합니다. 손실이 평균이면 누적 횟수로 나눠야 큰 배치와 같은 크기가 됩니다.
+
+```python
+import torch
+import torch.nn as nn
+
+torch.manual_seed(0)
+model = nn.Linear(4, 1)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+criterion = nn.MSELoss()
+x, y = torch.randn(8, 4), torch.randn(8, 1)
+
+# 기준: 8개를 한 번에 처리한 그래디언트
+criterion(model(x), y).backward()
+full = model.weight.grad.clone()
+
+# 2개씩 네 번 누적
+optimizer.zero_grad()
+steps = 4
+for xb, yb in zip(x.chunk(steps), y.chunk(steps)):
+    loss = criterion(model(xb), yb) / steps
+    loss.backward()
+print(torch.allclose(model.weight.grad, full, atol=1e-6))  # True
+
+# 전체 그래디언트의 노름을 1.0 이하로 제한한 뒤 갱신
+total_norm = nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+optimizer.step()
+optimizer.zero_grad()
+```
+
+이 일치는 작은 배치의 크기가 모두 같을 때 성립합니다. BatchNorm처럼 배치 통계를 쓰는 층은 배치 크기가 달라지므로 결과도 달라집니다. `clip_grad_norm_()`은 그래디언트를 그 자리에서 줄이고 **줄이기 전** 노름을 반환합니다. `GradScaler`를 함께 쓴다면 클리핑 전에 `scaler.unscale_(optimizer)`를 호출해야 실제 크기를 기준으로 자릅니다.
+
 ---
 
 ## torch.no_grad() — 추적 비활성화
@@ -120,7 +154,7 @@ for epoch in range(3):
   ]}
 />
 
-추론(inference) 또는 검증(validation) 단계에서는 그래디언트 계산이 필요 없습니다. `torch.no_grad()` 컨텍스트 안에서는 연산이 추적되지 않아 메모리와 속도를 절약합니다.
+추론(inference) 또는 검증(validation) 단계에서는 그래디언트 계산이 필요 없습니다. `torch.no_grad()` 컨텍스트 안에서는 연산이 추적되지 않아, 역전파용 중간값을 보관하는 메모리를 아낄 수 있습니다. 속도 차이는 모델과 입력에 따라 다릅니다.
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)
@@ -137,7 +171,7 @@ with torch.no_grad():
     print(y_no_grad.grad_fn)        # None
 ```
 
-**추론 시 성능 비교:**
+**실행 시간 비교:**
 
 ```python
 import time
@@ -145,19 +179,19 @@ import time
 model = nn.Linear(1000, 1000)
 x = torch.randn(256, 1000)
 
-# 추적 활성화 (학습 모드)
+# 추적 활성화
 start = time.time()
 for _ in range(100):
     _ = model(x)
 print(f"추적 활성화: {time.time() - start:.3f}초")
 
-# 추적 비활성화 (추론 모드)
+# 추적 비활성화
 start = time.time()
 with torch.no_grad():
     for _ in range(100):
         _ = model(x)
 print(f"추적 비활성화: {time.time() - start:.3f}초")
-# 추론 모드가 일반적으로 더 빠름
+# 큰 행렬 곱에서는 추적 비용의 비중이 작아 두 시간이 비슷하거나 순서가 바뀔 수 있음
 ```
 
 ---
@@ -199,6 +233,32 @@ loss.backward()  # main_net의 grad만 계산. 실제 파라미터 갱신에는 
 
 ---
 
+## in-place 연산과 버전 카운터
+
+autograd는 역전파에 필요한 값을 저장해 둡니다. 그 값을 in-place로 덮어쓰면 틀린 그래디언트를 조용히 계산하는 대신 오류를 냅니다. 텐서마다 수정 횟수를 세는 **버전 카운터** 가 있어, 저장할 때와 사용할 때의 버전을 비교하기 때문입니다.
+
+```python
+import torch
+
+x = torch.tensor([1.0, 2.0], requires_grad=True)
+
+y = x.exp()       # exp의 미분은 결과 y 자신이므로 y를 저장
+y.add_(1)         # 저장한 값을 덮어씀
+try:
+    y.sum().backward()
+except RuntimeError as e:
+    print("modified by an inplace operation" in str(e))  # True
+
+y = x.exp()
+y = y + 1         # 새 텐서를 만들면 저장한 값이 그대로 남음
+y.sum().backward()
+print(x.grad)     # tensor([2.7183, 7.3891])
+```
+
+모든 in-place 연산이 실패하는 것은 아닙니다. 예를 들어 `y = x * 2` 뒤의 `y.add_(1)`은 역전파에 `y`의 값이 필요하지 않아 문제가 없습니다. 원인이 되는 순전파 줄을 찾으려면 `torch.autograd.set_detect_anomaly(True)`를 잠시 켜세요. 느려지므로 찾은 뒤에는 끕니다.
+
+---
+
 ## retain_graph — 그래프 재사용
 
 `backward()`는 기본적으로 역전파를 위해 저장한 중간 텐서를 해제합니다. 모든 그래프 노드가 즉시 사라진다는 뜻은 아닙니다. 같은 그래프로 여러 번 역전파해야 할 때는 `retain_graph=True` 를 사용합니다.
@@ -209,13 +269,13 @@ y = x ** 3   # y = x³
 
 # 첫 번째 backward — 재사용을 위해 저장된 중간값 유지
 y.backward(retain_graph=True)
-print(f"1회: x.grad = {x.grad}")  # tensor(12.)  — 3x² = 12
+print(f"1회: x.grad = {x.grad}")  # 12.0  — 3x² = 12
 
 x.grad.zero_()
 
 # 두 번째 backward — retain_graph=True 덕분에 가능
 y.backward()  # 마지막 호출에서는 중간값 유지 불필요
-print(f"2회: x.grad = {x.grad}")  # tensor(12.)
+print(f"2회: x.grad = {x.grad}")  # 12.0
 
 # retain_graph=True 없이 두 번 호출하면 RuntimeError 발생
 x2 = torch.tensor(2.0, requires_grad=True)

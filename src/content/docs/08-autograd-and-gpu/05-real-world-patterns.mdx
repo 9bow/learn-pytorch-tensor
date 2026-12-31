@@ -2,7 +2,7 @@
 title: 실전 패턴과 커리큘럼 정리
 description: 신경망 학습 루프에서의 텐서 흐름, 추론 모드, 모델 저장/로드 패턴을 익히고 전체 학습 여정을 정리합니다.
 sidebar:
-  order: 5
+  order: 7
 learning_objectives:
   - 완전한 학습 루프에서 텐서의 흐름을 추적할 수 있다
   - torch.inference_mode()로 추론 코드를 작성할 수 있다
@@ -160,7 +160,7 @@ with torch.no_grad():
     out1 = model(x)
     print(out1.requires_grad)  # False
 
-# inference_mode: 그래디언트 + 버전 추적 모두 비활성화 (더 빠름)
+# inference_mode: 그래디언트 + 버전 추적 모두 비활성화
 with torch.inference_mode():
     out2 = model(x)
     print(out2.requires_grad)   # False
@@ -231,13 +231,13 @@ print(f"에폭 {start_epoch}부터 재개")
 | 섹션 | 주제 | 핵심 개념 |
 |------|------|---------|
 | 01 | 텐서 이해하기 | 스칼라/벡터/행렬/고차원 텐서 |
-| 02 | 텐서 생성 | zeros, ones, rand, arange |
-| 03 | 속성과 dtype | shape, device, dtype, 형변환 |
-| 04 | 인덱싱과 슬라이싱 | 기본/고급/불리언 인덱싱 |
-| 05 | 텐서 연산 | 수학/행렬/집계 연산 |
+| 02 | 텐서 생성 | zeros, ones, rand, arange, 외부 데이터와 직렬화 |
+| 03 | 속성과 dtype | shape, device, 타입 승격, stride, 희소·중첩 텐서 |
+| 04 | 인덱싱과 슬라이싱 | 기본/고급/불리언 인덱싱, gather/scatter |
+| 05 | 텐서 연산 | 수학/행렬/집계 연산, einsum |
 | 06 | 형태 변환 | reshape, view, squeeze, permute |
 | 07 | 브로드캐스팅 | 3가지 규칙, 실전 패턴 |
-| 08 | Autograd와 GPU | 자동 미분, CUDA, 최적화 |
+| 08 | Autograd와 GPU | 자동 미분, torch.func, CUDA, compile/export |
 
 ---
 

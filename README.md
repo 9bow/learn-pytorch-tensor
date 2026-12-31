@@ -11,7 +11,7 @@ PyTorch 텐서의 개념부터 생성, dtype, device, 인덱싱, 연산, 변환,
 ## 구성
 
 - 8개 섹션
-- 38개 학습 챕터 + 홈 문서 1개
+- 42개 학습 챕터 + 홈 문서 1개
 - 8개 섹션별 퀴즈 JSON 데이터
 - 인터랙티브 텐서 시각화 컴포넌트 포함
 - Astro 7 + Starlight + React 기반
@@ -21,12 +21,12 @@ PyTorch 텐서의 개념부터 생성, dtype, device, 인덱싱, 연산, 변환,
 
 1. 텐서의 이해: 텐서 정의, NumPy와 비교, 차원 감각, PyTorch 생태계
 2. 텐서 생성: 기본 생성, 초기화 함수, 랜덤 텐서, 특수 텐서, 외부 데이터 변환
-3. 텐서 속성과 데이터 타입: shape, size, dtype, device, memory layout
+3. 텐서 속성과 데이터 타입: shape, size, dtype과 타입 승격, device, memory layout, 희소·중첩 텐서
 4. 인덱싱과 슬라이싱: 기본 인덱싱, slicing, advanced indexing, gather/scatter
-5. 텐서 연산: 산술, 비교, 집계, 선형대수, 연산 패턴
+5. 텐서 연산: 산술, 비교, 집계, 선형대수, einsum, 연산 패턴
 6. 텐서 변환과 조작: reshape, view, squeeze, transpose, concat, stack, split
 7. 브로드캐스팅: 규칙, shape 정렬, 실전 패턴, 오류 진단
-8. Autograd와 GPU: 자동 미분, gradient 계산, CUDA 기본, 성능 팁
+8. Autograd와 GPU: 자동 미분, gradient 계산, CUDA 기본, 성능 팁, torch.func, compile과 export
 
 실습 환경은 PyTorch 2.16.0을 기준으로 합니다. 용어는 [용어 기준](TERMS.md)을 참고하세요.
 
