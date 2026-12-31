@@ -38,7 +38,7 @@ print(torch.exp(t))
 # 자연 로그: ln(x) = log_e(x)
 pos = torch.tensor([1.0, math.e, math.e**2])
 print(torch.log(pos))
-# tensor([0., 1., 2.])
+# tensor([0.0000, 1.0000, 2.0000])
 
 # 밑이 2인 로그
 print(torch.log2(torch.tensor([1.0, 2.0, 4.0, 8.0])))
@@ -79,7 +79,8 @@ print(torch.sin(angles))
 # tensor([0.0000, 0.5000, 0.7071, 0.8660, 1.0000])
 
 print(torch.cos(angles))
-# tensor([1.0000, 0.8660, 0.7071, 0.5000, 0.0000])
+# tensor([ 1.0000e+00,  8.6603e-01,  7.0711e-01,  5.0000e-01, -4.3711e-08])
+# float32의 pi/2는 근삿값이므로 마지막 값이 정확히 0이 아님
 
 print(torch.tan(angles[:4]))  # pi/2에서 tan은 무한대
 # tensor([0.0000, 0.5774, 1.0000, 1.7321])

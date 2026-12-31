@@ -170,7 +170,7 @@ if torch.cuda.is_available():
 # GPU — Apple Silicon
 if torch.backends.mps.is_available():
     t_mps = torch.tensor([1.0, 2.0, 3.0], device='mps')
-    print(t_mps.device)   # mps
+    print(t_mps.device)   # mps:0
 
 # 문자열 대신 torch.device 객체도 사용 가능
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')

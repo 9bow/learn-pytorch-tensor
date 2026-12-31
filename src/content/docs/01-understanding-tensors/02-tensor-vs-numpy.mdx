@@ -95,12 +95,12 @@ if torch.cuda.is_available():
     t_gpu = t.cuda()          # GPU로 이동
     # 또는
     t_gpu = t.to('cuda')      # 동일한 결과
-    print(t_gpu.device)       # device(type='cuda', index=0)
+    print(t_gpu.device)       # cuda:0
 
 # Apple Silicon (M1/M2/M3)
 if torch.backends.mps.is_available():
     t_mps = t.to('mps')
-    print(t_mps.device)       # device(type='mps', index=0)
+    print(t_mps.device)       # mps:0
 ```
 
 큰 행렬 연산은 GPU의 병렬 처리를 활용할 수 있습니다. 실제 속도는 하드웨어, 자료형, 입력 크기와 전송 비용에 따라 달라지므로 같은 작업으로 측정하세요.

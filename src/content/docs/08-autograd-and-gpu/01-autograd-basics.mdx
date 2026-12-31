@@ -164,10 +164,10 @@ loss = a ** 2 * b + b ** 3
 loss.backward()
 
 # d(loss)/da = 2ab = 2(2)(3) = 12
-print(f"a.grad = {a.grad}")  # tensor(12.)
+print(f"a.grad = {a.grad}")  # a.grad = 12.0
 
 # d(loss)/db = a² + 3b² = 4 + 27 = 31
-print(f"b.grad = {b.grad}")  # tensor(31.)
+print(f"b.grad = {b.grad}")  # b.grad = 31.0
 ```
 
 ---
@@ -183,7 +183,7 @@ z = y ** 2   # 스칼라
 
 z.backward()
 
-print(f"x.grad = {x.grad}")  # tensor(36.) — z=(3x)²=9x², dz/dx=18x=36
+print(f"x.grad = {x.grad}")  # x.grad = 36.0 — z=(3x)²=9x², dz/dx=18x=36
 print(f"y.grad = {y.grad}")  # None — 중간 노드는 기본적으로 저장 안 됨
 
 # 중간 노드 그래디언트가 필요하면 retain_grad() 사용
@@ -193,7 +193,7 @@ y2.retain_grad()   # 중간 노드 그래디언트 보존 요청
 z2 = y2 ** 2
 
 z2.backward()
-print(f"y2.grad = {y2.grad}")  # tensor(12.) — dz/dy = 2y = 2(6) = 12
+print(f"y2.grad = {y2.grad}")  # y2.grad = 12.0 — dz/dy = 2y = 2(6) = 12
 ```
 
 ---

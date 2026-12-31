@@ -125,13 +125,12 @@ print(l)   # tensor([0.0000, 0.2500, 0.5000, 0.7500, 1.0000])
 ```python
 # 10^start 부터 10^end 까지 steps개
 ls = torch.logspace(start=-3, end=0, steps=4)
-print(ls)   # tensor([1.0e-03, 1.0e-02, 1.0e-01, 1.0e+00])
-# = [0.001, 0.01, 0.1, 1.0]
+print(ls)   # tensor([0.0010, 0.0100, 0.1000, 1.0000])
 
 # 학습률 탐색 범위 생성
 lr_candidates = torch.logspace(-5, -1, steps=5)
 print(lr_candidates)
-# tensor([1.0e-05, 1.0e-04, 1.0e-03, 1.0e-02, 1.0e-01])
+# tensor([1.0000e-05, 1.0000e-04, 1.0000e-03, 1.0000e-02, 1.0000e-01])
 ```
 
 ---

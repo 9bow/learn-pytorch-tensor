@@ -145,7 +145,7 @@ print(torch.linalg.det(A))   # tensor(-2.)  — 1*4 - 2*3 = -2
 # 행렬식이 0이면 역행렬이 존재하지 않음 (singular matrix)
 singular = torch.tensor([[1.0, 2.0],
                           [2.0, 4.0]])
-print(torch.linalg.det(singular))   # tensor(0.)
+print(torch.linalg.det(singular))   # 0에 매우 가까운 값. 0이나 -0.으로 출력될 수 있음
 ```
 
 ### 선형 시스템 풀기: torch.linalg.solve()
@@ -159,8 +159,8 @@ A = torch.tensor([[2.0, 1.0],
 b = torch.tensor([4.0, 7.0])
 
 x = torch.linalg.solve(A, b)
-print(x)          # tensor([5., -6.])
-print(A @ x)      # tensor([4., 7.])  — b와 일치
+print(x)          # tensor([ 5.0000, -6.0000])
+print(A @ x)      # tensor([4.0000, 7.0000])  — b와 일치
 ```
 
 ## 고유값 분해 (Eigendecomposition)

@@ -192,17 +192,17 @@ probs = torch.tensor([0.91, 0.43, 0.78, 0.12, 0.95, 0.55, 0.33, 0.87])
 # 방법 1: 불리언 마스크 — 값 추출
 threshold = 0.5
 high_conf = probs[probs >= threshold]
-print(high_conf)   # tensor([0.91, 0.78, 0.95, 0.55, 0.87])
+print(high_conf)   # tensor([0.9100, 0.7800, 0.9500, 0.5500, 0.8700])
 
 # 방법 2: torch.where — 낮은 확률을 0으로 마스킹
 masked = torch.where(probs >= threshold, probs, torch.zeros_like(probs))
 print(masked)
-# tensor([0.91, 0.00, 0.78, 0.00, 0.95, 0.55, 0.00, 0.87])
+# tensor([0.9100, 0.0000, 0.7800, 0.0000, 0.9500, 0.5500, 0.0000, 0.8700])
 
 # 방법 3: 높은 신뢰도 인덱스 추출
 high_idx = (probs >= threshold).nonzero(as_tuple=True)[0]
 print(high_idx)    # tensor([0, 2, 4, 5, 7])
-print(probs[high_idx])  # tensor([0.91, 0.78, 0.95, 0.55, 0.87])
+print(probs[high_idx])  # tensor([0.9100, 0.7800, 0.9500, 0.5500, 0.8700])
 ```
 
 | 기법 | 반환 형태 | 특징 |
