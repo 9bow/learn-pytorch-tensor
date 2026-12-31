@@ -34,13 +34,12 @@ export default function AutogradVisualizer({
   const edgeColor = isBackward ? '#22c55e' : 'var(--sl-color-accent)';
 
   function getEdgePoints(from: AutogradNode, to: AutogradNode, reversed: boolean) {
-    const src = reversed ? to : from;
-    const dst = reversed ? from : to;
-    const x1 = src.x + NODE_W / 2;
-    const y1 = src.y + NODE_H;
-    const x2 = dst.x + NODE_W / 2;
-    const y2 = dst.y;
-    return { x1, y1, x2, y2 };
+    const fromX = from.x + NODE_W / 2;
+    const toX = to.x + NODE_W / 2;
+    // Connect facing edges so that the arrowhead is not hidden behind a node.
+    return reversed
+      ? { x1: toX, y1: to.y, x2: fromX, y2: from.y + NODE_H }
+      : { x1: fromX, y1: from.y + NODE_H, x2: toX, y2: to.y };
   }
 
   return (
@@ -59,7 +58,7 @@ export default function AutogradVisualizer({
         >
           <defs>
             {(['arrow-fwd', 'arrow-bwd'] as const).map((id) => (
-              <marker key={id} id={id} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <marker key={id} id={id} markerWidth="8" markerHeight="8" refX="8" refY="3" orient="auto">
                 <path d="M0,0 L0,6 L8,3 z" fill={id === 'arrow-bwd' ? '#22c55e' : 'var(--sl-color-accent)'} />
               </marker>
             ))}
@@ -77,7 +76,7 @@ export default function AutogradVisualizer({
                 x1={x1}
                 y1={y1}
                 x2={x2}
-                y2={y2 + 2}
+                y2={y2}
                 stroke={edgeColor}
                 strokeWidth={1.5}
                 markerEnd={`url(#${markerId})`}

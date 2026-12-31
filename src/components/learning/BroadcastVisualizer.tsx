@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import TensorGrid from './TensorGrid';
+import { formatShape } from './formatShape';
 
 interface BroadcastVisualizerProps {
   shapeA: number[];
@@ -91,7 +92,7 @@ export default function BroadcastVisualizer({ shapeA, shapeB, title }: Broadcast
       <div className="viz-container">
         {title && <div className="viz-title">{title}</div>}
         <div style={{ color: 'var(--sl-color-red)', padding: '1rem' }}>
-          브로드캐스팅 불가: shape {JSON.stringify(shapeA)}와 {JSON.stringify(shapeB)}는 호환되지 않습니다.
+          브로드캐스팅 불가: shape {formatShape(shapeA)}와 {formatShape(shapeB)}는 호환되지 않습니다.
         </div>
       </div>
     );
@@ -144,7 +145,7 @@ export default function BroadcastVisualizer({ shapeA, shapeB, title }: Broadcast
             highlightClassName="tensor-cell--broadcast"
           />
           <div style={{ fontSize: '0.8rem', marginTop: '0.5rem', color: 'var(--sl-color-gray-3)' }}>
-            shape: ({current.gridA.shape.join(', ')})
+            shape: {formatShape(current.gridA.shape)}
           </div>
         </div>
         <div className="viz-panel">
@@ -155,10 +156,15 @@ export default function BroadcastVisualizer({ shapeA, shapeB, title }: Broadcast
             highlightClassName="tensor-cell--broadcast"
           />
           <div style={{ fontSize: '0.8rem', marginTop: '0.5rem', color: 'var(--sl-color-gray-3)' }}>
-            shape: ({current.gridB.shape.join(', ')})
+            shape: {formatShape(current.gridB.shape)}
           </div>
         </div>
       </div>
+      {maxLen > 2 && (
+        <div style={{ fontSize: '0.8rem', marginTop: '0.5rem', color: 'var(--sl-color-gray-3)' }}>
+          격자는 마지막 두 축만 보여 줍니다. 앞쪽 배치 축의 변화는 shape에서 확인하세요.
+        </div>
+      )}
       <div className="viz-step-controls">
         <button
           className="viz-step-btn"

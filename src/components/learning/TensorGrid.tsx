@@ -22,7 +22,10 @@ export default function TensorGrid({
       onMouseLeave={() => onCellHover?.(null)}
     >
       {data.map((row, ri) =>
-        row.map((val, ci) => {
+        // An empty row separates the matrices of a 3D tensor.
+        row.length === 0 ? (
+          <div key={`gap-${ri}`} style={{ gridColumn: '1 / -1', height: '0.75rem' }} />
+        ) : row.map((val, ci) => {
           const idx = flatIndex++;
           const isHighlighted = highlight.includes(idx);
           return (

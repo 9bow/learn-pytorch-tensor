@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import TensorGrid from './TensorGrid';
+import { formatShape } from './formatShape';
 
 interface TensorVisualizerProps {
   data: number | number[] | number[][] | number[][][];
@@ -75,7 +76,7 @@ export default function TensorVisualizer({
             marginTop: '0.25rem',
           }}
         >
-          <div>Shape: ({shape.join(', ')})</div>
+          <div>Shape: {formatShape(shape)}</div>
           <div>차원: {ndim}D 텐서</div>
           <div>원소 수: {shape.reduce((a, b) => a * b, 1)}</div>
         </div>
