@@ -60,3 +60,7 @@ pnpm build
 - 텐서 시각화 컴포넌트: `src/components/learning/`
 - 스타일: `src/styles/`
 - 사이트 설정: `astro.config.mjs`
+
+## 라이선스
+
+이 저장소의 문서와 코드는 [MIT 라이선스](LICENSE)를 따릅니다. 인용하거나 링크한 외부 자료의 권리는 각 저작권자에게 있습니다.
