@@ -98,7 +98,7 @@ x = 3.0 (requires_grad=True)
 
 <AutogradVisualizer
   client:load
-  title="y = x² + 2x 계산 그래프 (x = 3.0)"
+  title="z = x² + 2x 계산 그래프 (x = 3.0)"
   width={300}
   height={340}
   nodes={[
@@ -116,6 +116,8 @@ x = 3.0 (requires_grad=True)
     { from: 'z', to: 'loss' },
   ]}
 />
+
+역전파 화면의 `grad`는 각 노드를 지나는 그래디언트입니다. PyTorch는 기본적으로 리프인 `x`의 값만 `x.grad`에 남깁니다. 중간 노드의 값을 보려면 뒤에서 다룰 `retain_grad()`가 필요합니다.
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)
@@ -205,7 +207,7 @@ print(f"y2.grad = {y2.grad}")  # y2.grad = 12.0 — dz/dy = 2y = 2(6) = 12
 | `requires_grad=True` | 텐서의 연산을 추적하도록 설정 |
 | `grad_fn` | 텐서를 만든 연산(역전파 함수) 참조 |
 | `.backward()` | 계산 그래프를 역순으로 순회하며 그래디언트 계산 |
-| `.grad` | 리프 노드에 축적되는 그래디언트 값 |
+| `.grad` | 리프 노드에 누적되는 그래디언트 값 |
 | `retain_grad()` | 중간 노드의 그래디언트도 보존 |
 
 :::note[선수 지식]

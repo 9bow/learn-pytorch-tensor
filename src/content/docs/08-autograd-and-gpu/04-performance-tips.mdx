@@ -110,6 +110,8 @@ for x, y in loader:
     # 이후 GPU 연산 ...
 ```
 
+`pin_memory=True`는 사용할 가속기가 있을 때만 적용됩니다. 가속기가 없거나 MPS를 쓰는 환경에서는 경고를 표시하고 일반 메모리를 사용합니다.
+
 <Aside type="caution" title="macOS와 Windows의 num_workers">
 `num_workers`가 1 이상이면 macOS와 Windows에서는 작업자 프로세스가 스크립트를 다시 불러옵니다. 이 코드를 `.py` 파일로 실행할 때는 `DataLoader`를 순회하는 부분을 `if __name__ == "__main__":` 아래에 두세요. 그러지 않으면 작업자가 같은 코드를 다시 실행하다가 오류가 납니다.
 </Aside>
@@ -119,6 +121,8 @@ for x, y in loader:
 ### 불필요한 CPU-GPU 왕복 피하기
 
 ```python
+model = torch.nn.Linear(784, 10).to(device)
+
 # 나쁜 예 — 매 반복마다 GPU → CPU 왕복
 losses = []
 for batch in loader:
@@ -153,6 +157,7 @@ import torch
 import torch.nn as nn
 from torch.amp import autocast, GradScaler
 
+# CUDA GPU가 있는 환경용
 model = nn.Linear(1024, 1024).cuda()
 optimizer = torch.optim.Adam(model.parameters())
 scaler = GradScaler("cuda")   # float16의 언더플로우 방지를 위한 스케일러
@@ -186,7 +191,7 @@ for step in range(5):
 | 코드 변경 | — | `autocast` + `GradScaler` 추가 |
 
 <Aside type="tip" title="bfloat16">
-지원되는 CUDA GPU에서는 `torch.cuda.is_bf16_supported()`를 확인한 뒤 bfloat16을 선택하세요. CPU·MPS는 백엔드·운영체제·연산별 지원이 다릅니다. bfloat16은 보통 GradScaler 없이 사용하지만, 넓은 표현 범위가 정확도나 수렴을 보장하지는 않습니다.
+지원되는 CUDA GPU에서는 `torch.cuda.is_bf16_supported(including_emulation=False)`를 확인한 뒤 bfloat16을 선택하세요. 인자 없이 호출하면 하드웨어가 직접 지원하지 않는 GPU에서도 `True`가 나올 수 있습니다. CPU·MPS는 백엔드·운영체제·연산별 지원이 다릅니다. bfloat16은 보통 GradScaler 없이 사용하지만, 넓은 표현 범위가 정확도나 수렴을 보장하지는 않습니다.
 ```python
 with autocast("cuda", dtype=torch.bfloat16):
     ...

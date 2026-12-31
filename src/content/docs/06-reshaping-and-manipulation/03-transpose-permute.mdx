@@ -74,8 +74,9 @@ t.permute(2, 0, 1)
 ```
 
 ```python
+A, B, C = 2, 3, 4
 t = torch.randn(A, B, C)   # shape: (A, B, C)
-# t.permute(2, 0, 1).shape == (C, A, B)
+print(t.permute(2, 0, 1).shape == (C, A, B))   # True
 ```
 
 ## 실전: 이미지 텐서 형식 변환

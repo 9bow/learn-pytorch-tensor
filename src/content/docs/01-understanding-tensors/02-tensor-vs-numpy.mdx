@@ -199,7 +199,7 @@ print(tensor_cloned)   # tensor([1., 2., 3.], dtype=torch.float64)  ← 변하�
 t_gpu = torch.tensor([1.0, 2.0]).cuda()
 
 # 오류 발생!
-# t_gpu.numpy()  → TypeError: can't convert CUDA tensor to numpy
+# t_gpu.numpy()  → TypeError: can't convert cuda:0 device type tensor to numpy. ...
 
 # 먼저 CPU로 이동한 후 변환
 np_array = t_gpu.cpu().numpy()

@@ -57,7 +57,7 @@ import torch
 print(torch.cuda.is_available())       # True / False
 print(torch.cuda.device_count())       # GPU 개수
 if torch.cuda.is_available():
-    print(torch.cuda.get_device_name(0))  # 'NVIDIA RTX 4090' 등
+    print(torch.cuda.get_device_name(0))  # 'NVIDIA GeForce RTX 4090' 등
 
 # MPS (Apple Silicon) 확인
 print(torch.backends.mps.is_available())  # True / False
@@ -135,7 +135,7 @@ import torch
 x = torch.randn(3, 3)
 
 # CPU → GPU
-x_gpu = x.cuda()        # 기본 GPU(cuda:0)
+x_gpu = x.cuda()        # 현재 GPU. 바꾸지 않았다면 cuda:0
 x_gpu1 = x.cuda(1)      # 두 번째 GPU
 
 # GPU → CPU
@@ -287,6 +287,7 @@ if torch.cuda.device_count() > 2:
 ```python
 import torch
 import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
 
 # 디바이스 자동 선택
 device = torch.device(
@@ -298,6 +299,11 @@ print(f"사용 디바이스: {device}")
 
 # 모델과 데이터를 같은 디바이스로
 model = nn.Linear(10, 5).to(device)
+criterion = nn.MSELoss()
+
+# 예시 데이터: 샘플 64개, 배치 크기 16
+dataset = TensorDataset(torch.randn(64, 10), torch.randn(64, 5))
+dataloader = DataLoader(dataset, batch_size=16)
 
 for batch_x, batch_y in dataloader:
     # 데이터를 모델과 같은 디바이스로 이동
@@ -306,6 +312,9 @@ for batch_x, batch_y in dataloader:
 
     output = model(batch_x)
     loss = criterion(output, batch_y)
+
+print(output.shape)              # torch.Size([16, 5])
+print(output.device.type == device.type)  # True
 ```
 
 <Aside type="note">

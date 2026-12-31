@@ -113,9 +113,17 @@ print(image.shape)   # torch.Size([3, 28, 28])
 batch_image = image.unsqueeze(0)
 print(batch_image.shape)   # torch.Size([1, 3, 28, 28])
 
+# 예시 모델: 이미지를 펼쳐 10개 클래스 점수를 출력
+model = torch.nn.Sequential(
+    torch.nn.Flatten(),
+    torch.nn.Linear(3 * 28 * 28, 10),
+)
+
 # 모델 출력 후 배치 차원 제거
-output = model(batch_image)          # shape: (1, num_classes)
-prediction = output.squeeze(0)       # shape: (num_classes,)
+output = model(batch_image)
+print(output.shape)       # torch.Size([1, 10])
+prediction = output.squeeze(0)
+print(prediction.shape)   # torch.Size([10])
 ```
 
 ### 브로드캐스팅을 위한 차원 정렬

@@ -144,7 +144,9 @@ shape 변환 과정:
 결과: (8, 3, 32)
 ```
 
-<BroadcastVisualizer client:load shapeA={[2, 3, 1]} shapeB={[1, 1, 4]} title="3D 브로드캐스팅: (2, 3, 1) + (1, 1, 4)" />
+아래는 같은 구조를 작은 크기로 줄인 것입니다. 배치 2개, 채널 3개, 픽셀 4개인 텐서에 채널별 값을 맞춥니다.
+
+<BroadcastVisualizer client:load shapeA={[2, 3, 4]} shapeB={[3, 1]} title="3D 브로드캐스팅: (2, 3, 4)와 (3, 1)" />
 
 ```python
 import torch
