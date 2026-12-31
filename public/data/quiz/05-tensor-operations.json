@@ -142,5 +142,29 @@
     ],
     "answer": 1,
     "explanation": "torch.no_grad() 컨텍스트 매니저 내에서는 autograd가 비활성화되어 중간 활성값을 저장하지 않습니다. 메모리 절약과 연산 속도 향상에 도움됩니다. model.eval()은 드롭아웃/배치정규화 동작 변경이며, no_grad()와 함께 사용하는 것이 올바릅니다."
+  },
+  {
+    "id": "q13",
+    "question": "shape이 (8, 3, 4)인 x와 (8, 4, 5)인 y의 배치 행렬 곱을 나타내는 식은?",
+    "options": [
+      "torch.einsum('bij,bjk->bik', x, y)",
+      "torch.einsum('bij,bjk->ik', x, y)",
+      "torch.einsum('bij,bkj->bik', x, y)",
+      "torch.einsum('bij,bij->b', x, y)"
+    ],
+    "answer": 0,
+    "explanation": "배치 축 b와 i, k를 출력에 남기고 j만 더해 없앱니다. 출력에서 b를 빼면 배치끼리도 더해집니다."
+  },
+  {
+    "id": "q14",
+    "question": "t.max(dim=1)과 t.amax(dim=1)의 차이로 맞는 것은?",
+    "options": [
+      "amax는 절댓값의 최댓값을 구한다",
+      "amax는 인덱스 없이 값만 반환하고 여러 축도 받는다",
+      "amax는 축을 줄이지 않는다",
+      "차이가 없다"
+    ],
+    "answer": 1,
+    "explanation": "max(dim=...)는 값과 인덱스를 함께 반환하고 축 하나만 받습니다. amax는 값만 반환하며 dim=(1, 2)처럼 여러 축을 받을 수 있습니다."
   }
 ]

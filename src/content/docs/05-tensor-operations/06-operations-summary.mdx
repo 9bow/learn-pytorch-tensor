@@ -2,7 +2,7 @@
 title: "섹션 요약: 텐서 연산"
 description: "텐서 연산 카테고리별 치트시트, 성능 팁, 벡터화, 일반적인 실수, 섹션 퀴즈를 제공합니다."
 sidebar:
-  order: 6
+  order: 7
 learning_objectives:
   - "텐서 연산 카테고리를 분류하고 적절한 함수를 빠르게 찾을 수 있다"
   - "in-place vs out-of-place 연산의 성능 트레이드오프를 설명할 수 있다"
@@ -30,7 +30,7 @@ import Quiz from '../../../components/learning/Quiz.tsx';
 | 곱셈 (원소별) | `a * b` | `torch.mul(a, b)` | `a.mul_(b)` |
 | 나눗셈 | `a / b` | `torch.div(a, b)` | `a.div_(b)` |
 | 거듭제곱 | `a ** b` | `torch.pow(a, b)` | `a.pow_(b)` |
-| 나머지 | `a % b` | `torch.remainder(a, b)` | — |
+| 나머지 | `a % b` | `torch.remainder(a, b)` | `a.remainder_(b)` |
 | 행렬 곱 | `a @ b` | `torch.matmul(a, b)` | — |
 
 ### 비교 연산
@@ -55,6 +55,8 @@ import Quiz from '../../../components/learning/Quiz.tsx';
 | `t.min()` | 최솟값 | 예 (값+인덱스) |
 | `t.argmax()` | 최댓값 인덱스 | 예 |
 | `t.argmin()` | 최솟값 인덱스 | 예 |
+| `t.amax()` / `t.amin()` | 최댓값 / 최솟값 (인덱스 없음) | 예 (여러 축 가능) |
+| `t.logsumexp()` | 지수 합의 로그 | 예 (`dim` 필수) |
 | `t.any()` | 하나라도 True | 예 |
 | `t.all()` | 모두 True | 예 |
 
@@ -76,6 +78,7 @@ import Quiz from '../../../components/learning/Quiz.tsx';
 | `torch.matmul(A, B)` | 행렬 곱 (ND) |
 | `torch.bmm(A, B)` | 배치 행렬 곱 (3D) |
 | `A.T` | 전치 |
+| `torch.einsum('ij,jk->ik', A, B)` | 축을 글자로 지정한 곱의 합 |
 | `torch.linalg.inv(A)` | 역행렬 |
 | `torch.linalg.det(A)` | 행렬식 |
 | `torch.linalg.svd(A)` | SVD |

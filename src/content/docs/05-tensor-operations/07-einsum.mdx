@@ -1,0 +1,179 @@
+---
+title: "einsum으로 축 연산 표현하기"
+description: "아인슈타인 합 규약으로 전치, 리덕션, 배치 행렬 곱, 어텐션 점수를 한 줄로 표현하고 matmul과 비교합니다."
+sidebar:
+  order: 6
+learning_objectives:
+  - "einsum 식에서 남는 축과 합쳐지는 축을 구분할 수 있다"
+  - "전치·리덕션·행렬 곱·배치 행렬 곱을 einsum 식으로 쓸 수 있다"
+  - "생략 부호(...)로 배치 축을 일반화할 수 있다"
+  - "einsum 결과를 기존 연산과 비교해 검증할 수 있다"
+estimated_minutes: 15
+references:
+  - title: "torch.einsum 공식 문서"
+    url: "https://docs.pytorch.org/docs/2.16/generated/torch.einsum.html"
+    accessed: "2026-12-31"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 왜 einsum인가
+
+텐서의 축이 늘어나면 `transpose()`, `unsqueeze()`, `matmul()`을 이어 붙인 코드에서 어느 축이 무엇을 뜻하는지 알기 어려워집니다. `torch.einsum()`은 각 축에 글자를 붙이고, 결과에 남길 글자를 적는 방식으로 같은 계산을 표현합니다.
+
+```
+"ij,jk->ik"
+ ─┬ ─┬  ─┬
+  │  │   └─ 출력: i와 k만 남김
+  │  └───── 두 번째 입력의 축: j, k
+  └──────── 첫 번째 입력의 축: i, j
+```
+
+규칙은 세 가지입니다.
+
+1. 입력마다 축 하나에 글자 하나를 붙입니다. 차원 수와 글자 수가 같아야 합니다.
+2. 같은 글자를 쓴 축은 서로 맞춰 곱합니다. 서로 다른 입력이라면 크기가 같거나 1이어야 합니다.
+3. 화살표 오른쪽에 없는 글자는 그 축을 따라 더해져 사라집니다.
+
+`"ij,jk->ik"`에서는 `j`가 출력에 없으므로 `j`를 따라 곱의 합을 구합니다. 이것이 행렬 곱입니다.
+
+## 입력이 하나인 식
+
+```python
+import torch
+
+m = torch.tensor([[1., 2., 3.],
+                  [4., 5., 6.]])
+
+print(torch.einsum('ij->ji', m).shape)  # torch.Size([3, 2])
+print(torch.einsum('ij->i', m))         # tensor([ 6., 15.])
+print(torch.einsum('ij->j', m))         # tensor([5., 7., 9.])
+print(torch.einsum('ij->', m))          # tensor(21.)
+
+s = torch.tensor([[1., 2.],
+                  [3., 4.]])
+print(torch.einsum('ii->i', s))         # tensor([1., 4.])
+print(torch.einsum('ii->', s))          # tensor(5.)
+```
+
+위에서부터 전치, 행별 합, 열별 합, 전체 합, 대각 원소, 대각합입니다. 한 입력 안에서 `ii`처럼 글자를 반복하면 대각 원소를 고릅니다. 이때는 두 축의 크기가 정확히 같아야 합니다.
+
+## 입력이 둘인 식
+
+```python
+import torch
+
+a = torch.tensor([1., 2., 3.])
+b = torch.tensor([4., 5., 6.])
+
+print(torch.einsum('i,i->', a, b))    # tensor(32.)
+print(torch.einsum('i,i->i', a, b))   # tensor([ 4., 10., 18.])
+print(torch.einsum('i,j->ij', a, b))
+# tensor([[ 4.,  5.,  6.],
+#         [ 8., 10., 12.],
+#         [12., 15., 18.]])
+
+A = torch.randn(2, 3)
+B = torch.randn(3, 4)
+C = torch.einsum('ij,jk->ik', A, B)
+print(C.shape)                        # torch.Size([2, 4])
+print(torch.allclose(C, A @ B))       # True
+```
+
+첫 세 식은 입력이 같고 출력 글자만 다릅니다. `i`를 지우면 내적, 남기면 원소별 곱입니다. 두 벡터에 다른 글자를 붙여 모두 남기면 외적입니다.
+
+## 배치 축과 생략 부호
+
+배치 행렬 곱은 모든 입력과 출력에 배치 글자를 남깁니다. 배치 축의 개수를 고정하고 싶지 않다면 `...`를 사용하세요.
+
+```python
+import torch
+
+x = torch.randn(8, 3, 4)
+y = torch.randn(8, 4, 5)
+
+r1 = torch.einsum('bij,bjk->bik', x, y)
+r2 = torch.einsum('...ij,...jk->...ik', x, y)
+print(r1.shape)                       # torch.Size([8, 3, 5])
+print(torch.allclose(r1, x @ y))      # True
+print(torch.allclose(r1, r2))         # True
+
+# 같은 식이 배치 축이 두 개인 입력에도 동작
+x4 = torch.randn(2, 8, 3, 4)
+y4 = torch.randn(2, 8, 4, 5)
+print(torch.einsum('...ij,...jk->...ik', x4, y4).shape)
+# torch.Size([2, 8, 3, 5])
+```
+
+## 실전 예: 멀티 헤드 어텐션 점수
+
+어텐션 점수는 모든 질의 위치와 모든 키 위치의 내적입니다. 배치 `b`와 헤드 `h`는 그대로 두고, 특성 축 `d`만 더해 없앱니다.
+
+```python
+import math
+import torch
+
+b, h, q_len, k_len, d = 2, 4, 5, 7, 16
+q = torch.randn(b, h, q_len, d)
+k = torch.randn(b, h, k_len, d)
+
+scores = torch.einsum('bhqd,bhkd->bhqk', q, k) / math.sqrt(d)
+same = q @ k.transpose(-2, -1) / math.sqrt(d)
+
+print(scores.shape)                               # torch.Size([2, 4, 5, 7])
+print(torch.allclose(scores, same, atol=1e-6))    # True
+```
+
+`matmul()`에서는 `k`의 마지막 두 축을 먼저 바꿔야 합니다. einsum에서는 식에 `bhkd`라고 적으면 되므로 전치가 필요 없습니다.
+
+## 자주 하는 실수
+
+### 화살표를 생략하면 출력 축이 알파벳순으로 정해짐
+
+```python
+import torch
+
+m = torch.randn(2, 3)
+print(torch.einsum('ij', m).shape)   # torch.Size([2, 3])
+print(torch.einsum('ba', m).shape)   # torch.Size([3, 2])
+```
+
+화살표가 없으면 식에 한 번만 나온 글자를 알파벳순으로 정렬해 출력합니다. `'ba'`는 아무 일도 하지 않는 것처럼 보이지만 실제로는 전치입니다. 출력 축을 항상 `->`로 적으세요.
+
+### 식이 맞아도 의미가 틀릴 수 있음
+
+```python
+import torch
+
+A = torch.ones(3, 3)
+B = torch.ones(3, 3)
+
+print(torch.einsum('ij,jk->ik', A, B)[0, 0])  # tensor(3.)
+print(torch.einsum('ij,kj->ik', A, B)[0, 0])  # tensor(3.)
+```
+
+두 번째 식은 `A @ B`가 아니라 `A @ B.T`입니다. 정사각 행렬은 크기가 모두 같아서 글자를 잘못 써도 오류가 나지 않습니다. 식을 검증할 때는 축마다 크기가 다른 난수 텐서를 넣고, 기존 연산과 `torch.allclose()`로 비교하세요.
+
+<Aside type="note" title="입력이 세 개 이상일 때">
+계산 순서에 따라 중간 텐서의 크기와 연산량이 달라집니다. `opt-einsum` 패키지가 설치되어 있으면 PyTorch가 순서를 최적화하고, 없으면 왼쪽부터 차례로 계산합니다. 입력이 둘 이하이면 순서가 하나뿐이므로 차이가 없습니다.
+</Aside>
+
+## 언제 무엇을 쓸까
+
+| 상황 | 권장 |
+|------|------|
+| 단순한 행렬 곱 | `A @ B` |
+| 한 축의 합·평균 | `t.sum(dim=...)`, `t.mean(dim=...)` |
+| 전치와 곱을 함께 하거나 배치 축이 여러 개 | `einsum` |
+| 합이 아닌 최댓값·평균으로 축을 줄일 때 | 리덕션 함수. einsum은 곱의 합만 표현 |
+
+:::tip[관련 학습]
+`matmul()`의 배치 규칙은 [선형대수 연산](/learn-pytorch-tensor/05-tensor-operations/05-linear-algebra/)에서, 축 순서를 바꾸는 방법은 [transpose와 permute](/learn-pytorch-tensor/06-reshaping-and-manipulation/03-transpose-permute/)에서 다룹니다.
+:::
+
+## 핵심 요약
+
+- 화살표 오른쪽에 없는 글자의 축은 더해져 사라집니다.
+- 서로 다른 입력에서 같은 글자를 쓴 축은 맞춰 곱합니다.
+- `...`는 개수가 정해지지 않은 배치 축을 나타냅니다.
+- 출력은 `->`로 명시하고, 축 크기가 서로 다른 입력으로 검증합니다.
